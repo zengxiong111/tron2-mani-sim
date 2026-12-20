@@ -1,0 +1,9 @@
+# Only the dual-arm plugin inside the disposable guest.
+namespace: "/tron2"
+update_rate: 300.0
+cpu_affinity: -1
+topic_jointstate: "/hil287/state"
+topic_jointcmd: "/hil287/cmd"
+mroscontrollers:
+  tron2_manipulation_arm:
+    type: "tron2_manipulation_arm/Arm"

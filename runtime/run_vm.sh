@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Disposable ARM64 guest. The two exposed ports listen on host loopback only.
+set -euo pipefail
+cd "$(dirname "$0")"
+test -s build/vm.cpio && test -s build/Image || { echo 'Run runtime/prepare.py first'; exit 2; }
+
+state_port="${HIL_STATE_PORT:-28477}"
+control_port="${HIL_CONTROL_PORT:-28479}"
+max_seconds="${HIL_VM_TIMEOUT:-1800}"
+mkdir -p results
+out=$(mktemp -d "results/session-XXXXXXXX")
+echo "Results: $out"
+
+args=(-cpu max -accel tcg)
+if [[ "${USE_KVM:-0}" == 1 ]]; then
+    [[ $(uname -m) == aarch64 && -r /dev/kvm && -w /dev/kvm ]] || { echo 'ARM64 KVM unavailable'; exit 3; }
+    args=(-cpu host -accel kvm)
+fi
+if [[ -n "${QEMU_DATA_DIR:-}" ]]; then args+=(-L "$QEMU_DATA_DIR"); fi
+
+timeout "${max_seconds}s" qemu-system-aarch64 -machine virt "${args[@]}" -smp 2 -m 1200 \
+    -kernel build/Image -initrd build/vm.cpio \
+    -append "console=ttyAMA0 loglevel=3 rdinit=/init panic=1" \
+    -no-reboot -nodefaults -display none -serial stdio -monitor none \
+    -netdev "user,id=v,restrict=on,hostfwd=tcp:127.0.0.1:$state_port-10.0.2.15:28477,hostfwd=tcp:127.0.0.1:$control_port-10.0.2.15:28479" \
+    -device virtio-net-device,netdev=v -device virtio-rng-device > "$out/arm.log" 2>&1 &
+vm=$!
+on_exit() {
+    if [[ -n "${vm:-}" ]]; then
+        kill "$vm" 2>/dev/null || true
+        wait "$vm" 2>/dev/null || true
+    fi
+    tail -30 "$out/arm.log" >&2 || true
+}
+trap on_exit EXIT
+until grep -q 'LAB awaiting simulation' "$out/arm.log"; do
+    kill -0 "$vm" 2>/dev/null || { echo 'VM startup failed'; exit 1; }
+    sleep 0.2
+done
+echo "Ready. Start the simulation client on loopback port $state_port."
+wait "$vm"
+vm=
+grep -q 'LAB-END status=0' "$out/arm.log"
+echo "ARM session completed. Log: $out/arm.log"

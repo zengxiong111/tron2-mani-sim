@@ -1,0 +1,187 @@
+{
+  "controller": {
+    "bin/controllerloader": "329fbb5a2e713e106d3c337e49197ee7457b7aa70980c17b8a65c6f2e71e83c6",
+    "bin/mrosagent": "d1a1a3f9a2e76f82ca2df860246b0295042e0fb1e06bac0275581062341e5a08",
+    "bin/mrosservice": "894b84202e352ecb96587c1e58fec65e53a43529b9772027c69406ef3c87d29a",
+    "etc/dyn_identify/tron2a/DACH_TRON2A/config.yaml": "3a80e4b47cf3211aa3ad4d2b07258e3c5c706b87e8820de0dc65571a9ff369c7",
+    "etc/dyn_identify/tron2a/DACH_TRON2A/identified_params.yaml": "26c6d5104894b2173dc4180d905ac42fe77d5b0fe7ccdae9ce5ad13725c42076",
+    "etc/manipulation_base_v2/tron2a/DACH_TRON2A/config.yaml": "b4ffcc3e38c8d24a1eac85785dd9b3f293097fbe9c28de8fc50ad265df592169",
+    "etc/mrosplugins/mrosplugins.xml": "58e8f58e19ef50bac0d4b938882b93e6ea2ffa4d510dbf4c02559b8c48673237",
+    "etc/mrosplugins/tron2_manipulation_arm.xml": "9de143d2b0b82d0b38497021abd22a7214ad4cac48a5d715251c663666985b0e",
+    "etc/robot_description/tron2a/DACH_TRON2A/urdf/robot.urdf": "d6289a669c135e4aa510ecced7e4a88e29a7e2cbca7a1b027e855d9b65a62400",
+    "etc/robot_description/tron2a/DACH_TRON2A/urdf/robot_grasper.urdf": "181186f961ce6b0a4bb367a19fde18fbd61718bf5e9a4353863e95f28306bd92",
+    "etc/robot_description/tron2a/DACH_TRON2A/urdf/robot_rl.urdf": "1e3f060895b3c6bdd267f18980951ce9fd6733cb2fe253b1f3aba513030f0392",
+    "etc/robot_description/tron2a/DACH_TRON2A/urdf/robot_zeromass_graser.urdf": "d6be9584a80b8313a815213abe6eca885c49edcc2034655bb72267be1c752853",
+    "etc/tool_calibration/config.yaml": "c77a79a6f1f4b975e9c882e74be575d4d614edde80c0f3841f0f7fb8053fe3a8",
+    "etc/tool_calibration/tron2a/DACH_TRON2A/tool_frames.yaml": "dd08b20b05e573b4e182dca4bb2f386bcb4d3206e3d7b85a87aa96d9b20da31f",
+    "etc/tron2_manipulation_arm/tron2a/DACH_TRON2A/config.yaml": "8bc192732a6c7596bb9df5d3a4095698b296177f57dd6867466cf519ef88ac77",
+    "lib/libcasadi.so.3.7": "f526650dfc8d1041de877ece768271d83ad19d2f25140f52949527b6598a7e4f",
+    "lib/libdyn_identify.so": "378b9f32a3e66d90d3928ec0e4b83c8d1a277f9a7dc6d364181c3fc51daad988",
+    "lib/libhpp-fcl.so": "c9896d87dbaf1a97dd28d5bf33ae15673b16c04f0e728110f11fac4abcbf74e9",
+    "lib/libjoint_command_guard.so": "b334577f5ab0bd3a443f2f2ed6cb908acf4914b79c17dd75e42bca335a37fccf",
+    "lib/libmanipulation_common.so": "105c5a1041209a228f9c05afa384b37c254dba843d78f70b8f5c9c7a34ca7cdb",
+    "lib/libmroscontrol.so": "463485e261744ffd48e4f7874de3158e695cca2596df13be20558cbf347048e2",
+    "lib/libmroslib.so": "03dff09fe0d9a8285dc0f75a159227b6bad1faeede8cbbd9c9fb7a8242124730",
+    "lib/libmrosrs.so": "d2fe2a0d3d3ec65f99482c6b6fcc0d1a362464f44471b2dc102c6b582370398d",
+    "lib/libmrosurdf.so": "80987969734318b295138b18cc1d68ed9a8e89ca7832c460ac82a762b54ba93b",
+    "lib/libosqp.so": "4879da1b854a77b25ccb5cc17141c19e74dab18b89ff369484bf0dfe8a4f5837",
+    "lib/libqpOASES.so.3.2": "6d05bd0a0a57563ea80bb17437bb51f247bf8191fb6ddbf04177a7280192a74f",
+    "lib/librbtcommon.so": "a697a86b8183807dd68f045a1475d9f370feed333592e31456a9f9d9e47f1ff7",
+    "lib/librobot_kinematics.so": "254cd2894f213802cb1f5defdfa8f1ce3cd5b0086b8dbbeb1a886afc78a4ec33",
+    "lib/librobot_model.so": "4cda6cb8bb857d2697b21b130e630a4f148bec3c981424ab8fd008b228fe8fc9",
+    "lib/librobot_motion.so": "70634f7f934dc7103b845a9785236c42a0d4b782e96ebd70f38ed255c7bb06a3",
+    "lib/librobot_trajectory.so": "ab51e55a3bf7228d8aa33f3fb1d4a8bc2162b0e1b3f4f98d2ec985b29564b4d8",
+    "lib/libtool_calibration.so": "ba5c1859bfb3482dbc41e9e6a2335ff729c7096e4e41171023a502f82c21f717",
+    "lib/libtron2_manipulation_arm.so": "9c5f86a40788e415128f38ce05d5873f0280c6d9bfa0f9bfb8664dd866f33b1c"
+  },
+  "debian_arm64": {
+    "arm64-busybox-static.deb": [
+      "pool/main/b/busybox/busybox-static_1.35.0-4+deb12u1+b1_arm64.deb",
+      "732c9135564fc71337e0e05fb4da4d11e6c28c1834bce3e405e575afef2a52f5"
+    ],
+    "arm64-libassimp5.deb": [
+      "pool/main/a/assimp/libassimp5_5.2.5~ds0-1+b1_arm64.deb",
+      "958f75a8062639931bb760bde280dc721eb65d88f263ffac775e3c2dbe987a9c"
+    ],
+    "arm64-libatomic1.deb": [
+      "pool/main/g/gcc-12/libatomic1_12.2.0-14+deb12u1_arm64.deb",
+      "1693aa13ce2b30d061a519fc28b77b9bab8c8e45804ced5969d99821e1bc2159"
+    ],
+    "arm64-libbz2-1.0.deb": [
+      "pool/main/b/bzip2/libbz2-1.0_1.0.8-5+b1_arm64.deb",
+      "d3a96ece03326498b39ff093a76800dfcbcb1d4049d6ae6e9f6fa1aa7a590ad6"
+    ],
+    "arm64-libc6.deb": [
+      "pool/main/g/glibc/libc6_2.36-9+deb12u14_arm64.deb",
+      "01f4330719fd4f65580e16ea5a0527f372fca750e8f588d26deaf09f2d3b1cf4"
+    ],
+    "arm64-libcap2.deb": [
+      "pool/main/libc/libcap2/libcap2_2.66-4+deb12u3+b1_arm64.deb",
+      "b3a21ae1cef9c2f3fa340007100fb0aa934ab6a4d8aed131660de9713db2bb6e"
+    ],
+    "arm64-libdraco7.deb": [
+      "pool/main/d/draco/libdraco7_1.5.5+dfsg-2_arm64.deb",
+      "44d115e00553867464c7a29c150f1cf89f2479b5b3bd9d22fa51239252b6eff1"
+    ],
+    "arm64-libexpat1.deb": [
+      "pool/main/e/expat/libexpat1_2.5.0-1+deb12u2_arm64.deb",
+      "8dc1976735acf825e3a922d82f171e20feec7394da2b8c616091983e38706275"
+    ],
+    "arm64-libffi8.deb": [
+      "pool/main/libf/libffi/libffi8_3.4.4-1_arm64.deb",
+      "80b5c36177dc0e29d531c7eddbed3cc7355cb490e49f8cfa5959572d161f27b3"
+    ],
+    "arm64-libgcc-s1.deb": [
+      "pool/main/g/gcc-12/libgcc-s1_12.2.0-14+deb12u1_arm64.deb",
+      "576926b283613db80168ddf76380a3bd877602778cf0d226caa7bfbfa71eacf3"
+    ],
+    "arm64-libgomp1.deb": [
+      "pool/main/g/gcc-12/libgomp1_12.2.0-14+deb12u1_arm64.deb",
+      "a48b70dd1a95585466b40bd94564bce56ebcb2566e49ccdb6441e996aaab2098"
+    ],
+    "arm64-liblzma5.deb": [
+      "pool/main/x/xz-utils/liblzma5_5.4.1-1+deb12u1_arm64.deb",
+      "647ce9d81e41c30071ce6ac0d3324579216a33aaa1d28971d6952315f6a95a75"
+    ],
+    "arm64-libminizip1.deb": [
+      "pool/main/m/minizip/libminizip1_1.1-8+deb12u1_arm64.deb",
+      "52f966886b1794ca93748f2df1d6885abe339ea13730654f688c515a11620180"
+    ],
+    "arm64-liboctomap1.9.deb": [
+      "pool/main/o/octomap/liboctomap1.9_1.9.7+dfsg-3+b1_arm64.deb",
+      "725e0731d6e761576d2ece74492ee3350a6024ddac9c9b28ba505555687dfb64"
+    ],
+    "arm64-liborocos-kdl1.5.deb": [
+      "pool/main/o/orocos-kdl/liborocos-kdl1.5_1.5.1-2+b4_arm64.deb",
+      "83377ad9e1790350958d5989515124d90f8808adec33e1771f2a07601f5e6903"
+    ],
+    "arm64-libpcre2-8-0.deb": [
+      "pool/main/p/pcre2/libpcre2-8-0_10.42-1_arm64.deb",
+      "b2448d0a8a3db7fbeac231e7ef93811346c1fb5f96ccf6f631701d8a4eb39206"
+    ],
+    "arm64-libpugixml1v5.deb": [
+      "pool/main/p/pugixml/libpugixml1v5_1.13-0.2_arm64.deb",
+      "1a14f8cf8f385198a2b75a3f230a12e5080c6956db38f1f527f701b84e0c47b4"
+    ],
+    "arm64-libpython3.11-minimal.deb": [
+      "pool/main/p/python3.11/libpython3.11-minimal_3.11.2-6+deb12u8_arm64.deb",
+      "c48bac178c0fc43a2bf8ace784c762b5ee83e2b981894a991dc3ccfd3ec7cd4b"
+    ],
+    "arm64-libpython3.11-stdlib.deb": [
+      "pool/main/p/python3.11/libpython3.11-stdlib_3.11.2-6+deb12u8_arm64.deb",
+      "e79876de55c6c2dca10d044b2fa69ccd863950ea01714220c1982d16008105f9"
+    ],
+    "arm64-libsqlite3-0.deb": [
+      "pool/main/s/sqlite3/libsqlite3-0_3.40.1-2+deb12u2_arm64.deb",
+      "a690f7f2aa6435bd1fd7cbbd2216acb9acbb8c48c9721f2c195766375439eb13"
+    ],
+    "arm64-libssl3.deb": [
+      "pool/main/o/openssl/libssl3_3.0.20-1~deb12u2_arm64.deb",
+      "a256e03cc3abd7243ac5c6ee91a9deb56478221ef0d3c2b0748551e13140c0bf"
+    ],
+    "arm64-libstdc++6.deb": [
+      "pool/main/g/gcc-12/libstdc++6_12.2.0-14+deb12u1_arm64.deb",
+      "26e138c677a985775331373828a6c286c551ff397cb735d00e2383cb273d1cb2"
+    ],
+    "arm64-libtinyxml2-9.deb": [
+      "pool/main/t/tinyxml2/libtinyxml2-9_9.0.0+dfsg-3.1_arm64.deb",
+      "075ed94f3905a12a6cd328267bca34370e8e2021b7adad9f4afe5f996bed8506"
+    ],
+    "arm64-libuuid1.deb": [
+      "pool/main/u/util-linux/libuuid1_2.38.1-5+deb12u3_arm64.deb",
+      "3b2d19df0f3190108cf54228c4cfc822226c06d8f3615a5ab16a7dffb1f58aed"
+    ],
+    "arm64-libyaml-cpp0.7.deb": [
+      "pool/main/y/yaml-cpp/libyaml-cpp0.7_0.7.0+dfsg-8+b1_arm64.deb",
+      "8623509d15f1e145d24ff0ce89cbfe7f931f22977898b2b25cdb30c60291bac4"
+    ],
+    "arm64-libzstd1.deb": [
+      "pool/main/libz/libzstd/libzstd1_1.5.4+dfsg2-5_arm64.deb",
+      "95e173c9538f96ede4fc275ec7863f395a97dd0ea62454be9bc914efa1b9be93"
+    ],
+    "arm64-linux-image-6.1.0-50-arm64.deb": [
+      "pool/main/l/linux-signed-arm64/linux-image-6.1.0-50-arm64_6.1.176-1_arm64.deb",
+      "914f75b57a8e165d85fb910c3e2dcc7000a05a9fea3f42f90b26e8dd590d5f06"
+    ],
+    "arm64-python3.11-minimal.deb": [
+      "pool/main/p/python3.11/python3.11-minimal_3.11.2-6+deb12u8_arm64.deb",
+      "6a07dd571f1a15af2f855d64571766fe44b73a57cc3b5ca79502bc89156a5e12"
+    ],
+    "arm64-zlib1g.deb": [
+      "pool/main/z/zlib/zlib1g_1.2.13.dfsg-1_arm64.deb",
+      "52b8b8a145bbe1956bba82034f77022cbef0c3d0885c9e32d9817a7932fe1913"
+    ]
+  },
+  "firmware_url": "https://oss.limxdynamics.com/uploads/download/2026/12/14/robot-tron2-r-2.8.7.20261208101919.tar.gz",
+  "model": {
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/base_2_Link.STL": "0949b4cc8fe9908e42cadbd700b20248b813e216e37c36b4c5ed3c05f2132659",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/base_3_Link.STL": "e97bbbb149445b4ce2a7df2589b53ac03045c0386e64590eb2efc5d3524c2fce",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/base_Link.STL": "25b6fc44a8455e116c24ca636628f648426c26ad9b2903d10719ca387f999abc",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/d455_Link.STL": "9747934d58f7df1b0c903985ee3c5e36f14324318758f73ee2b4ec8291d9d22b",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/elbow_L_Link.STL": "46497ab102b97d2ab6989fe045d3a9f1a2643d550b05e2a4c4b064eb550a1857",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/elbow_R_Link.STL": "956b51d6896448839193224a7fbb07ec3660dd4601f97caf2c1a87192a443d7e",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/grasper_L_Link.STL": "d7e9c953da25135b7f26c056604c8bca5899794959d63f414fc23f41a5f7ba2f",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/grasper_R_Link.STL": "9f6a32b450fbd523a433808a9367c7c9494b9bb36169e724545d06fe21ea95c1",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/head_base_Link.STL": "e6b25387d68c6f04d6dcd02921ba1f3c4dcec0643d1ef7c0695c25edc45efb06",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/head_pitch_Link.STL": "0d62707f3cec776e249e20f989ca89c547f3bd10382260a26a74e2be7f729ef7",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/head_yaw_Link.STL": "de86690ddec7325c3ba475b793ef0553451c497fc7f0debe65b249ba014b7a52",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/proximal_pitch_L_Link.STL": "171103f1f263229576012211466e138c99dccc5a8550d5d3492c2f94e82fadac",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/proximal_pitch_R_Link.STL": "4740dbcf4899717de6fb8adf11766f163679ecee0fdf8a6ec06f6bdf9f8bcf7c",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/proximal_roll_L_Link.STL": "c416c88546061b0cd1a4500e327af0bc9f7cac0f8ef500ff86b63bf72d37ec86",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/proximal_roll_R_Link.STL": "be9df467853b4c12938c7e80b95e7a7542506019d321291481b9967a050a6204",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/proximal_yaw_L_Link.STL": "8e5253aed24455af89b99b253b102c1f71049375a1b7ad11fba32ef27339cde1",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/proximal_yaw_L_Link_collision.STL": "f2b044dde500d8cbdbdfc91aecbe48520488d739685396d1e6ce8b865be76df8",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/proximal_yaw_R_Link.STL": "e2dc549ce47bb1fb833b0dfe5aa2a29c25f89a581fda343d3b2726cce0c27995",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/proximal_yaw_R_Link_collision.STL": "697b41afc439a30e0fb51bfcf7ffdce4d3da8bf3a20ce64846254bba58adb487",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/wrist_pitch_L_Link.STL": "8aedb74d479b723b522395d8d4684ebeb1d17468a785442ccdd7e725082071d6",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/wrist_pitch_R_Link.STL": "c16046ed84cecd27ac1ddf1ba5c3ae3e63cc2a006dd00097a97a7cadb5b8b763",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/wrist_roll_L_Link.STL": "3dd3da5518daef34c5b085c0bd774090967634d49de0c4a5b59d2f9fd84014f2",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/wrist_roll_L_Link_collision.STL": "bcf56e6ce5a65bae40b6becfbe83c341a34556c516e686c0c2fdd943d3da6ca5",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/wrist_roll_R_Link.STL": "ca68b01599b1cb941ceec2f7cc106cc7926b023ad884cf1cfc69ec3ca40367c9",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/wrist_roll_R_Link_collision.STL": "7f750db7fdcfd687d40766759c4d5e9702289d1e05fe6000cf7f286a99ea5661",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/wrist_yaw_L_Link.STL": "4124b79f0550554c60a604002fe7d86945de937d38040cac44ff5d7e772115ec",
+    "etc/robot_description/tron2a/DACH_TRON2A/meshes/wrist_yaw_R_Link.STL": "a22e01ab09be564b16685ca00c263561ee781bfe11c08d84519f300a307a7969",
+    "etc/robot_description/tron2a/DACH_TRON2A/xml/robot.xml": "78470cdaa9de98099c71692cd5e2595412a318d203df92fbb81eb15068573681"
+  },
+  "sha256": "79da6d7ef144803e5cb2b62dc765e3eb10d970356d6f719b0ecf357c017f4ae4"
+}

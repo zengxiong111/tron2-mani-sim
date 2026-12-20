@@ -1,0 +1,10 @@
+TRON2-Sim
+Copyright 2026 TRON2-Sim contributors
+
+This project provides an independently authored simulation adapter for the
+LimX Dynamics TRON 2 V2.8.7 main software. The original firmware, controller
+libraries and robot description are obtained from LimX Dynamics separately.
+They retain their respective ownership and licensing terms.
+
+LimX Dynamics firmware release information:
+https://www.limxdynamics.com/zh/documents/920624900388032512
