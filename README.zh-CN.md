@@ -1,6 +1,66 @@
 # TRON2-Mani-Sim
 
-面向 MuJoCo、Isaac Sim 和其他 Benchmark 的 TRON 2 仿真控制器接入框架。控制器来自逐际动力 [TRON 2 固件版本记录](https://www.limxdynamics.com/zh/documents/920624900388032512) 中 2026-12-14 发布的 **主控软件 V2.8.7**。ARM64 版双臂运控插件在隔离 QEMU 客体中运行，仿真端通过电机级闭环反馈状态与力矩。
+[English](README.md) · [工作原理](#仿真控制器的工作原理) · [快速复现](#快速复现) · [Benchmark API](README.md#benchmark-api) · [实测结果](validation/README.md)
+
+TRON2-Mani-Sim 让 Benchmark 通过同一套 Python 接口在 MuJoCo 和 Isaac Sim 中控制 TRON 2 双臂。控制器来自逐际动力 [TRON 2 固件版本记录](https://www.limxdynamics.com/zh/documents/920624900388032512) 中 2026-12-14 发布的 **主控软件 V2.8.7**。原版 ARM64 双臂运控插件运行在隔离的 QEMU 虚拟机中，仿真器在宿主机上运行。
+
+## 仿真控制器的工作原理
+
+以“左臂末端沿基座 X 轴前进 2 cm”为例。Benchmark 读取当前末端位姿，将左臂的 `x` 加上 `0.02`，再调用 `move_l`。**官方 Arm 插件负责规划轨迹并生成关节指令，适配层逐步计算电机力矩，物理引擎决定机械臂实际怎么动。** 新的关节状态传回插件，下一轮控制就在这个实测状态上继续。
+
+```mermaid
+flowchart TB
+    B["Benchmark 策略"] <-->|"目标与观测"| C["ControllerClient"]
+    P["MuJoCo 或 Isaac Sim"] <-->|"状态与力矩"| L["MotorBridge 与仿真循环"]
+    C <-->|"TCP 28479 · JSON"| S
+    L <-->|"TCP 28477 · 二进制帧"| G
+    subgraph VM["隔离的 ARM64 QEMU 虚拟机"]
+        S["运控服务"] <-->|"Move、Servo 与末端位姿"| A["V2.8.7 Arm 插件"]
+        G["电机网关"] <-->|"关节状态与电机指令"| A
+    end
+```
+
+### 从启动到下发目标
+
+1. **准备控制器和模型。** [prepare.py](runtime/prepare.py) 校验固件包及选用文件的哈希，将 ARM64 控制器和依赖打包成临时虚拟机的启动镜像，同时为宿主机提取 DACH_TRON2A 模型。[启动脚本](runtime/run_vm.sh) 只在宿主机回环地址转发两个端口。虚拟机内的 [MROS 配置](runtime/mini.yaml) 只加载双臂插件。
+2. **先让仿真器发送状态。** 终端显示 `Ready. Start the simulation client` 时，网关已开始监听。仿真器连接 28477，反复发送初始姿态，收到第一条电机指令后才开始推进物理时间。[启动流程](runtime/trial.sh) 在网关收到至少 30 帧且 MROS 通信建立后激活插件，收到超过 15 条电机指令后，`ControllerClient.wait_ready()` 才能成功返回。使用 Servo 时再用 `wait_ready(servo=True)` 检查发布通道。
+3. **通过独立端口提交动作。** [运控服务](runtime/control_server.py) 在 28479 接收按行分隔的 JSON，检查目标组、数据维度和单位四元数，并按官方 URDF 限位检查关节目标。规划和等待期间必须保持 28477 上的状态交换。可单独运行 `python -m tron2_sim --backend mujoco --serve`，或像[实测程序](examples/motion_suite.py)一样在后台线程提交请求，主线程持续调用 `SimulationLoop.tick()`。
+
+| Benchmark 的动作 | 虚拟机内的处理 | 返回成功的含义 |
+| --- | --- | --- |
+| MoveJ 指定关节角，MoveP 指定末端目标，MoveL 指定直线路径和可选过渡点 | 调用 `/arm/move/cmd` 服务，由插件规划并执行轨迹 | 控制器已接受请求，仍需检查是否到位 |
+| ServoJ 连续给出关节角，ServoP 连续给出末端位姿 | 经 `/arm/servo/cmd` 发布目标，由插件处理跟踪和指令优先级 | 网关已发布这一帧，跟踪效果要从反馈判断 |
+
+Move 优先于 Servo。切换到流式控制前，先等上一段 Move 完成。关节目标为单臂 7 轴或双臂 14 轴，头部两轴保留在电机协议中。笛卡尔目标采用 `base_Link` 坐标系，位置单位为米，顺序为 `[x, y, z, qw, qx, qy, qz]`。目标组 0、1、2 分别表示左臂、右臂、双臂，双臂数据按先左后右拼接。
+
+### 一轮电机闭环
+
+1. [MotorBridge](tron2_sim/client.py) 按 [NAMES](tron2_sim/protocol.py) 排列左臂 7 轴、右臂 7 轴、头部 pitch 和 yaw。每个 `STS1` 帧包含 16 轴的位置、速度、加速度和力矩，单位依次为 rad、rad/s、rad/s²、N·m。
+2. [电机网关](runtime/gateway.py) 把反馈发布到 `/hil287/state`，随即用 `CMD2` 返回最近收到的 `/hil287/cmd` 指令和双臂末端位置。插件异步运行，连续两次交换可能拿到相同指令。每条指令给出目标角度 `q_ref`、目标角速度 `dq_ref`、前馈力矩 `tau_ff` 和增益 `kp`、`kd`。
+3. [SimulationLoop](tron2_sim/runner.py) 在两次交换之间保留这组参数。每个 1 ms 物理步都用当前角度 `q` 和角速度 `dq` 重新计算各轴力矩，并按模型的电机上下限裁剪。
+
+```text
+tau = clip(tau_ff + kp * (q_ref - q) + kd * (dq_ref - dq), tau_min, tau_max)
+```
+
+当外力推偏肘关节时，即使目标不变，位置误差和速度误差也会改变下一步的力矩。物理引擎积分后，新的状态又回到第 1 步。自定义场景应按关节名映射并施加这份力矩，避免再叠加一套位置驱动。
+
+| 物理后端 | 力矩施加和反馈 |
+| --- | --- |
+| [MuJoCo](tron2_sim/backends/mujoco.py) | 加载原始 MJCF，将力矩写入 `ctrl`，调用 `mj_step`，读取 `qacc` 和 `qfrc_actuator`。外部扰动单独写入 `qfrc_applied`。 |
+| [Isaac Sim](tron2_sim/backends/isaac.py) | 导入固定基座的 MJCF 衍生模型，去掉地面和目标标记，关闭自碰撞，驱动增益清零。用 `set_joint_efforts` 施加电机力矩与外部扰动之和，由 CPU PhysX 积分。加速度取速度差分，反馈力矩取上一步电机指令，不含外部扰动。 |
+
+### Benchmark 如何判断到位
+
+`get_joint_state()` 读取网关缓存的最新仿真关节状态。`get_ee_pose()` 读取插件根据反馈做正运动学计算后发布到 `/arm/ee_pose_state` 的双臂位姿，返回形状为 `(2, 7)`。两份观测异步更新。对于上面的 2 cm 直线动作，可以在每次收到新位姿时计算终点距离、姿态误差和到目标直线的垂距，再按任务容差和稳定时间判定成功。[实测程序](examples/motion_suite.py) 要求位置误差连续 0.4 秒仿真时间小于 12 mm，并检查最终姿态、关节实际运动和直线偏差。
+
+**区分物理步长、指令频率和实际耗时。** 插件和宿主机的状态交换循环均以 300 Hz 为目标。每次交换最多补算 12 个物理步，负载高时仿真时间可能落后于实际时间。v0.2.0 扰动实验中，宿主机观测到的新电机指令频率分别为 MuJoCo 98.82 Hz、Isaac Sim 37.59 Hz。单独进行的 Servo 测试以约 40 Hz 发布目标。
+
+收到首条电机指令后，如果电机通信往返耗时超过 250 ms，或超过 250 ms 未收到新的电机指令，桥接层会报错。每台虚拟机只服务一条电机连接，断开后退出。并行环境各用独立虚拟机和端口。
+
+### 用扰动实验验证闭环
+
+[扰动实验](tron2_sim/validation.py) 在仿真时间 0.25 至 0.55 秒只给左肘施加 +8 N·m，保持关节参考角不变。控制器报告的左臂末端偏移峰值在 [MuJoCo](validation/artifacts/v02-mujoco-probe/metrics.json) 为 8.17 mm，在 [Isaac Sim](validation/artifacts/v02-isaac-probe/metrics.json) 为 11.15 mm。撤去外力后，0.80 至 0.97 秒内的偏移中位数分别降至 0.79 和 0.65 mm。可以在[实测记录](validation/README.md)中对照目标角度、实际关节轨迹和末端反馈。
 
 ## 快速复现
 
@@ -33,11 +93,11 @@ ISAAC_PYTHON=/path/to/isaac/python
 "$ISAAC_PYTHON" -m tron2_sim --backend isaac --probe --out results/isaac-probe
 ```
 
-两种后端共用官方 MoveJ、MoveP、MoveL、ServoJ、ServoP 接口和反馈数据契约。默认 16 轴协议顺序是左臂 7、右臂 7、头部 pitch/yaw。更换为自己的仿真场景时，使用 `MotorBridge` 交换按名称排序的关节位置、速度、加速度和电机力矩，并通过 `ControllerClient` 提交运控指令。请参见 [Benchmark API](README.md#benchmark-api)、[多目标示例](examples/sequence.py) 和[五种运控接口实测程序](examples/motion_suite.py)。
+通过标准为 `metrics.json` 中的 `pass_functional` 和 `perturbation_test.passed` 均为 `true`，同时虚拟机日志包含 `LAB-END status=0`。接入自己的场景请参见[自定义物理循环](README.md#custom-physics-loop)和[多目标示例](examples/sequence.py)。
 
 从 v0.1.0 升级时，Python 发行包名已改为 `tron2-mani-sim`，导入名仍为 `tron2_sim`。请使用新的虚拟环境或卸载旧发行包，并将原 `runtime/build` 移到其他目录后重新运行固件构建，以获得新的运动网关。
 
-MoveP、MoveL 和 ServoP 使用 `[x,y,z,qw,qx,qy,qz]`，单位为米，四元数采用 wxyz 顺序。目标组 0 为左臂，1 为右臂，2 为双臂。ServoJ 使用官方 Arm 插件的 7/14 轴臂关节协议，头部两轴保留在状态反馈中。可以用 `get_joint_state()` 和 `get_ee_pose()` 获取实测状态。
+在每次启动新的虚拟机后，可以选择一个后端运行[五种运控接口实测程序](examples/motion_suite.py)。
 
 ```bash
 python -m examples.motion_suite --backend mujoco --out results/mujoco-motion.json
@@ -45,6 +105,6 @@ python -m examples.motion_suite --backend mujoco --out results/mujoco-motion.jso
 "$ISAAC_PYTHON" -m examples.motion_suite --backend isaac --out results/isaac-motion.json
 ```
 
-如果控制器和仿真器部署在两台物理机，请按照[双机模式](README.md#separate-controller-and-simulator-computers)转发状态端口和 MoveJ 服务端口。
+如果控制器和仿真器部署在两台物理机，请按照[双机模式](README.md#separate-controller-and-simulator-computers)转发电机端口和运控服务端口。
 
 测试范围为 DACH_TRON2A 双臂 MoveJ、MoveP、MoveL、ServoJ、ServoP 和闭环扰动响应。Isaac 使用固定基座、CPU PhysX，完整物理模型一致性和其他控制器子系统仍需进一步验证。运行日志、官方固件和虚拟机镜像保存在本机，适配层源码采用 Apache-2.0。
