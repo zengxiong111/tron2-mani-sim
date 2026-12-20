@@ -15,10 +15,18 @@ args=(-cpu max -accel tcg)
 if [[ "${USE_KVM:-0}" == 1 ]]; then
     [[ $(uname -m) == aarch64 && -r /dev/kvm && -w /dev/kvm ]] || { echo 'ARM64 KVM unavailable'; exit 3; }
     args=(-cpu host -accel kvm)
+elif [[ "${USE_HVF:-0}" == 1 ]]; then
+    [[ $(uname -s) == Darwin && $(uname -m) == arm64 ]] || { echo 'Apple Silicon required for HVF'; exit 3; }
+    args=(-cpu host -accel hvf)
 fi
 if [[ -n "${QEMU_DATA_DIR:-}" ]]; then args+=(-L "$QEMU_DATA_DIR"); fi
 
-timeout "${max_seconds}s" qemu-system-aarch64 -machine virt "${args[@]}" -smp 2 -m 1200 \
+timer=(timeout "${max_seconds}s")
+if [[ $(uname -s) == Darwin ]] && ! command -v timeout >/dev/null; then
+    # macOS ships without GNU timeout. The alarm survives exec into QEMU.
+    timer=(python3 -c 'import os, signal, sys; signal.alarm(int(sys.argv[1])); os.execvp(sys.argv[2], sys.argv[2:])' "$max_seconds")
+fi
+"${timer[@]}" qemu-system-aarch64 -machine virt "${args[@]}" -smp 2 -m 1200 \
     -kernel build/Image -initrd build/vm.cpio \
     -append "console=ttyAMA0 loglevel=3 rdinit=/init panic=1" \
     -no-reboot -nodefaults -display none -serial stdio -monitor none \

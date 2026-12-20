@@ -9,7 +9,7 @@ import time
 import numpy as np
 
 from tron2_sim import ControllerClient, MotorBridge
-from tron2_sim.backends import create_plant
+from tron2_sim.backends import add_connection_arguments, add_model_arguments, create_plant
 from tron2_sim.runner import SimulationLoop
 
 
@@ -42,13 +42,14 @@ def move_and_wait(loop, controller, executor, target, duration=2.0):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", choices=("mujoco", "isaac"), default="mujoco")
-    parser.add_argument("--xml", type=Path, default=Path("runtime/build/model/xml/robot.xml"))
+    add_model_arguments(parser)
+    add_connection_arguments(parser)
     parser.add_argument("--out", type=Path, default=Path("results/sequence.json"))
     args = parser.parse_args()
-    plant = create_plant(args.backend, args.xml)
-    controller = ControllerClient()
+    plant = create_plant(args.backend, args.xml, model=args.model)
+    controller = ControllerClient(args.host, args.control_port)
     try:
-        with MotorBridge() as bridge, ThreadPoolExecutor(max_workers=1) as executor:
+        with MotorBridge(args.host, args.port) as bridge, ThreadPoolExecutor(max_workers=1) as executor:
             loop = SimulationLoop(plant, bridge)
             ready = executor.submit(controller.wait_ready, 30)
             while not ready.done():
@@ -62,7 +63,7 @@ def main():
             for goal in (first, second):
                 goals.append(move_and_wait(loop, controller, executor, goal))
             result = {
-                "firmware": "2.8.7", "engine": plant.engine, "goals": goals, "passed": True,
+                "firmware": "2.8.7", "model": plant.variant, "engine": plant.engine, "goals": goals, "passed": True,
             }
             args.out.parent.mkdir(parents=True, exist_ok=True)
             args.out.write_text(json.dumps(result, indent=2) + "\n")

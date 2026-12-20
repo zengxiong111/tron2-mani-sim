@@ -9,7 +9,7 @@ import time
 import numpy as np
 
 from tron2_sim import ControllerClient, MotorBridge
-from tron2_sim.backends import create_plant
+from tron2_sim.backends import add_connection_arguments, add_model_arguments, create_plant
 from tron2_sim.motion import cartesian_waypoint
 from tron2_sim.runner import SimulationLoop
 
@@ -129,13 +129,14 @@ class MotionSuite:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", choices=("mujoco", "isaac"), required=True)
-    parser.add_argument("--xml", type=Path, default=Path("runtime/build/model/xml/robot.xml"))
+    add_model_arguments(parser)
+    add_connection_arguments(parser)
     parser.add_argument("--out", type=Path, default=Path("results/motion-suite.json"))
     args = parser.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    plant = create_plant(args.backend, args.xml)
-    controller = ControllerClient()
-    results = {"firmware": "2.8.7", "engine": plant.engine, "version": plant.version, "tests": {}}
+    plant = create_plant(args.backend, args.xml, model=args.model)
+    controller = ControllerClient(args.host, args.control_port)
+    results = {"firmware": "2.8.7", "model": plant.variant, "engine": plant.engine, "version": plant.version, "tests": {}}
 
     def log(name, result):
         results["tests"][name] = result
@@ -143,7 +144,7 @@ def main():
         print(name, json.dumps(result), flush=True)
 
     try:
-        with MotorBridge() as bridge, ThreadPoolExecutor(max_workers=1) as executor:
+        with MotorBridge(args.host, args.port) as bridge, ThreadPoolExecutor(max_workers=1) as executor:
             suite = MotionSuite(SimulationLoop(plant, bridge), controller, executor)
             suite.wait_ready()
             q = np.zeros(14)

@@ -2,6 +2,18 @@
 
 The official, checksum-verified V2.8.7 ARM64 plugin was exercised on December 20, 2026 in QEMU 8.2.2 TCG. The Ubuntu host was 24.04.5 LTS (x86-64); the Isaac host had an RTX 5080 and driver 580.196.07. Isaac Sim 5.1.0 used CPU PhysX. The split run used a separate arm64 macOS computer running MuJoCo 3.3.7, connecting to the Ubuntu guest through an SSH tunnel over ZeroTier.
 
+## DAM_TRON2A mobile manipulation
+
+A separate Apple Silicon run on December 20, 2026 used MuJoCo 3.3.7, QEMU 11.1.4 with HVF and the V2.8.7 Arm guest. The 43 DAM model files extracted from the firmware matched the [upstream XML and meshes](https://github.com/limxdynamics/tron2-robot-description/tree/6c01fc07eb0d004bc9c79a3466bb0542fbe0daf7/tron2a/DAM_TRON2A). The simulator controlled the nine lift, steering and drive motors. The guest controlled the arms.
+
+| Run | Measurement |
+| --- | --- |
+| [Mobile example](artifacts/dam-mujoco/mobile.json) | Forward 0.286 m, left 0.226 m, turn 0.523 rad. The torso lowered 0.120 m and returned within 0.1 mm of its starting lift coordinate. Final maximum arm joint error was 0.000934 rad. |
+| [Arm suite](artifacts/dam-mujoco/motion-suite.json) | All ten Move, Servo and feedback checks passed with zero commanded base velocity. |
+| [8 N·m probe](artifacts/dam-mujoco/probe.json) | Left end-effector displacement peaked at 8.31 mm and recovered to 0.89 mm. Maximum settled arm joint error was 0.000154 rad. |
+
+Each recorded run used a fresh guest, ended with `LAB-END status=0` and reported zero MuJoCo warnings. Two earlier TCG runs of the mobile example on this Mac triggered the 250 ms stream timeout. The HVF runs kept the same timeout. DAM has not been tested in Isaac Sim. The Ubuntu results below apply to DACH.
+
 ## v0.2.0 Arm motion suite
 
 [Motion suite](../examples/motion_suite.py) runs ten checks consecutively against the original controller in each simulator. Both sessions ended with `LAB-END status=0`.

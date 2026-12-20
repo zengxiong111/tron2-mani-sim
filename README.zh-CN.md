@@ -4,7 +4,7 @@
 [![MuJoCo 在 Ubuntu 上的测试状态](validation/badges/mujoco.svg)](validation/upstream.json)
 [![Isaac Sim 在 Ubuntu 上的测试状态](validation/badges/isaac.svg)](validation/upstream.json)
 
-[English](README.md) · [工作原理](#仿真控制器的工作原理) · [快速复现](#快速复现) · [Benchmark API](README.md#benchmark-api) · [每周更新与实测](#每周更新与实测) · [实测结果](validation/README.md)
+[English](README.md) · [工作原理](#仿真控制器的工作原理) · [快速复现](#快速复现) · [移动底盘版](#移动底盘版) · [Benchmark API](README.md#benchmark-api) · [每周更新与实测](#每周更新与实测) · [实测结果](validation/README.md)
 
 TRON2-Mani-Sim 让 Benchmark 通过同一套 Python 接口在 MuJoCo 和 Isaac Sim 中控制 TRON 2 双臂。控制器来自逐际动力 [TRON 2 固件版本记录](https://www.limxdynamics.com/zh/documents/920624900388032512) 中 2026-12-14 发布的 **主控软件 V2.8.7**。原版 ARM64 双臂运控插件运行在隔离的 QEMU 虚拟机中，仿真器在宿主机上运行。
 
@@ -52,7 +52,7 @@ tau = clip(tau_ff + kp * (q_ref - q) + kd * (dq_ref - dq), tau_min, tau_max)
 | 物理后端 | 力矩施加和反馈 |
 | --- | --- |
 | [MuJoCo](tron2_sim/backends/mujoco.py) | 加载原始 MJCF，将力矩写入 `ctrl`，调用 `mj_step`，读取 `qacc` 和 `qfrc_actuator`。外部扰动单独写入 `qfrc_applied`。 |
-| [Isaac Sim](tron2_sim/backends/isaac.py) | 导入固定基座的 MJCF 衍生模型，去掉地面和目标标记，关闭自碰撞，驱动增益清零。用 `set_joint_efforts` 施加电机力矩与外部扰动之和，由 CPU PhysX 积分。加速度取速度差分，反馈力矩取上一步电机指令，不含外部扰动。 |
+| [Isaac Sim](tron2_sim/backends/isaac.py) | 导入 MJCF 衍生模型，DACH 固定基座，DAM 保留浮动基座并添加地面。去掉目标标记，关闭自碰撞，驱动增益清零。用 `set_joint_efforts` 施加电机力矩与外部扰动之和，由 CPU PhysX 积分。加速度取速度差分，反馈力矩取上一步电机指令，不含外部扰动。 |
 
 ### Benchmark 如何判断到位
 
@@ -111,7 +111,50 @@ python -m examples.motion_suite --backend mujoco --out results/mujoco-motion.jso
 
 如果控制器和仿真器部署在两台物理机，请按照[双机模式](README.md#separate-controller-and-simulator-computers)转发电机端口和运控服务端口。
 
-测试范围为 DACH_TRON2A 双臂 MoveJ、MoveP、MoveL、ServoJ、ServoP 和闭环扰动响应。Isaac 使用固定基座、CPU PhysX，完整物理模型一致性和其他控制器子系统仍需进一步验证。运行日志、官方固件和虚拟机镜像保存在本机，适配层源码采用 Apache-2.0。
+Ubuntu 实测范围为 DACH_TRON2A 双臂 MoveJ、MoveP、MoveL、ServoJ、ServoP 和闭环扰动响应。Isaac 使用固定基座、CPU PhysX，完整物理模型一致性和其他控制器子系统仍需进一步验证。运行日志、官方固件和虚拟机镜像保存在本机，适配层源码采用 Apache-2.0。
+
+## 移动底盘版
+
+用 `--model dam` 选择带四轮独立转向和升降柱的 [DAM_TRON2A](https://github.com/limxdynamics/tron2-robot-description/tree/6c01fc07eb0d004bc9c79a3466bb0542fbe0daf7/tron2a/DAM_TRON2A)。默认仍为固定底座 `DACH_TRON2A`。两种型号共用 V2.8.7 Arm 虚拟机和原来的 16 通道协议。[宿主机控制器](tron2_sim/mobile.py)根据转角、轮速和升降位置反馈，计算另外 9 个执行器的力矩和推力。底盘控制增益和升降速度由仿真程序设定。页首 Ubuntu 徽章只覆盖 DACH。
+
+### 运行移动示例
+
+安装 MuJoCo 依赖后，已有固件包的用户可以单独提取移动版的 43 个文件，保留原有模型和虚拟机。首次构建时，将下面的 `--part pc --model dam` 换成 `--model both` 即可同时准备两个模型和虚拟机。
+
+```bash
+python runtime/prepare.py --part pc --model dam --firmware robot-tron2-r-2.8.7.20261208101919.tar.gz
+python -m examples.mobile --offline --viewer
+```
+
+无图形界面时去掉 `--viewer`。macOS 打开窗口时请用 `mjpython` 代替 `python`。如果只有逐际模型仓库，可直接给离线示例加上 `--xml /path/to/tron2-robot-description/tron2a/DAM_TRON2A/xml/robot.xml`，保留同级的 `meshes/` 目录。离线模式用本地 PD 和重力补偿控制双臂。
+
+要让官方 Arm 插件执行 MoveJ 并同时移动底盘，启动新虚拟机后运行 `python -m examples.mobile`。Apple 芯片的 Mac 可用 `USE_HVF=1 bash runtime/run_vm.sh` 开启硬件加速。[示例](examples/mobile.py)会检查前进、横移、转向、刹停、升降和双臂误差，结果写入 `results/mobile.json`。可对照 [MuJoCo 实测记录](validation/README.md#dam_tron2a-mobile-manipulation)。Isaac Sim 移动版已接入浮动基座和地面，尚待 PhysX 实测。
+
+### 通过 Benchmark 控制底盘
+
+启动新虚拟机，在仿真机运行 `python -m tron2_sim --backend mujoco --model dam --serve`。底盘服务只监听宿主机回环地址，默认端口为 28481，可用 `--mobile-port` 修改。双臂端口保持不变。在能访问双臂端口的仿真机上执行以下代码。
+
+```python
+import time
+from tron2_sim import ControllerClient, MobileClient
+
+arm = ControllerClient()
+arm.wait_ready()
+base = MobileClient()
+base.set_lift(0.12)
+try:
+    base.set_velocity(0.15, 0.0, 0.0)
+    time.sleep(1.0)
+finally:
+    base.set_velocity(0.0, 0.0, 0.0)
+state = base.state()
+print(state.chassis_pose, state.base_pose, state.lift, state.wheel_speeds)
+```
+
+- 速度指令持续生效，三个参数依次是车体前向速度、左向速度（m/s）和逆时针角速度（rad/s）。发送零速后需要留出制动时间，实际移动距离以位姿反馈为准。
+- `set_lift` 使用 MJCF 的 `lift_Joint` 坐标，范围为 0 到 0.611 m。车轮着地时，**数值越大，上身越低**。下降前请检查双臂姿态，夹爪自然下垂时可能在到达关节限位前碰到底盘。
+- `chassis_pose` 和 `base_pose` 分别是底盘 `chassis_Link` 和上身 `base_Link` 的世界位姿，顺序为 xyz + wxyz。双臂笛卡尔目标和 `get_ee_pose()` 仍以随车移动的 `base_Link` 为参考系。转角和轮速按左前、右前、左后、右后排列。
+- 自己管理物理循环时，从 `tron2_sim.backends` 导入 `create_plant`，用 `create_plant("mujoco", model="dam")` 创建仿真器，通过 `plant.mobile` 调用上述底盘方法，并持续执行 `SimulationLoop.tick()`。原有的 `--probe`、`examples.sequence` 和 `examples.motion_suite` 也接受 `--model dam`，默认给底盘零速指令。
 
 ## 每周更新与实测
 

@@ -1,4 +1,4 @@
-"""Isaac Sim 5.1 fixed-base PhysX plant using the official MJCF joints."""
+"""Isaac Sim 5.1 PhysX plant using the official DACH and DAM MJCF joints."""
 
 import atexit
 import os
@@ -7,25 +7,30 @@ import tempfile
 from xml.etree import ElementTree as ET
 
 import numpy as np
-from isaacsim import SimulationApp
 
+from . import motor_order
 from ..client import JointState
+from ..mobile import MobileBase
 from ..protocol import NAMES
 
 
-def fixed_robot_xml(original, output):
+def robot_xml(original, output, *, mobile):
     tree = ET.parse(original)
     root = tree.getroot()
-    root.find("compiler").set("meshdir", os.path.relpath(original.parent.parent / "meshes", output.parent))
+    compiler = root.find("compiler")
+    meshes = (original.parent / compiler.get("meshdir", ".")).resolve()
+    compiler.set("meshdir", os.path.relpath(meshes, output.parent.resolve()))
     world = root.find("worldbody")
     base = world.find("body[@name='base_Link']")
     for child in list(world):
         if child is not base:
             world.remove(child)
-    base.set("pos", "0 0 0")
-    for child in list(base):
-        if child.tag == "joint" and child.get("type") == "free":
+    if not mobile:
+        base.set("pos", "0 0 0")
+        for child in base.findall("joint[@type='free']"):
             base.remove(child)
+    elif base.find("joint[@type='free']") is None:
+        raise ValueError("DAM requires a floating base_Link")
     sensors = root.find("sensor")
     if sensors is not None:
         root.remove(sensors)
@@ -38,13 +43,20 @@ class IsaacPlant:
     dt = 0.001
     warning_count = None
 
-    def __init__(self, xml):
+    def __init__(self, xml, *, model=None):
         xml = Path(xml).resolve()
         root = ET.parse(xml).getroot()
+        joints = [x.get("joint") for x in root.findall("actuator/motor")]
+        model, order = motor_order(joints, model)
+        self.variant = model.upper() + "_TRON2A"
         motors = {x.get("joint"): x for x in root.findall("actuator/motor")}
-        if len(motors) != 16 or set(motors) != set(NAMES):
-            raise ValueError("expected the 16 official motor commands")
-        self.limits = np.array([[float(v) for v in motors[name].get("ctrlrange").split()] for name in NAMES])
+        limits = np.array([motors[name].get("ctrlrange").split() for name in order], dtype=float)
+        self.limits = limits[:len(NAMES)]
+        mobile = model == "dam"
+        self.mobile = MobileBase(root, limits[len(NAMES):], self._mobile_state) if mobile else None
+
+        from isaacsim import SimulationApp
+
         self.app = SimulationApp({"headless": True, "disable_viewport_updates": True})
         atexit.register(self.close)
         self.temp = tempfile.TemporaryDirectory(prefix="tron2-isaac-", dir=Path.cwd())
@@ -64,12 +76,14 @@ class IsaacPlant:
         )
         stage = omni.usd.get_context().get_stage()
         stage.SetDefaultPrim(UsdGeom.Xform.Define(stage, "/World").GetPrim())
-        derivative = Path(self.temp.name) / "fixed_robot.xml"
-        fixed_robot_xml(xml, derivative)
+        if mobile:
+            self.world.scene.add_default_ground_plane()
+        derivative = Path(self.temp.name) / "robot.xml"
+        robot_xml(xml, derivative, mobile=mobile)
         ok, cfg = omni.kit.commands.execute("MJCFCreateImportConfig")
         if not ok:
             raise RuntimeError("Isaac MJCF configuration failed")
-        cfg.set_fix_base(True)
+        cfg.set_fix_base(not mobile)
         cfg.set_import_inertia_tensor(True)
         cfg.set_create_physics_scene(False)
         cfg.set_self_collision(False)
@@ -81,21 +95,25 @@ class IsaacPlant:
         if not imported:
             raise RuntimeError("Isaac MJCF import failed")
         roots = [str(p.GetPath()) for p in stage.Traverse()
-                 if p.HasAPI(UsdPhysics.ArticulationRootAPI) and "/base_Link/" in str(p.GetPath())]
+                 if p.HasAPI(UsdPhysics.ArticulationRootAPI)
+                 and (mobile or "/base_Link/" in str(p.GetPath()))]
         if len(roots) != 1:
             raise RuntimeError(f"expected one robot articulation, found {roots}")
         self.robot = self.world.scene.add(SingleArticulation(prim_path=roots[0], name="tron2"))
         self.world.reset()
         names = self.robot.dof_names
-        if len(names) != 16 or set(names) != set(NAMES):
+        if len(names) != len(order) or set(names) != set(order):
             raise RuntimeError(f"unexpected DOFs: {names}")
-        self.indices = np.array([names.index(name) for name in NAMES], dtype=np.int32)
-        self.robot.get_articulation_controller().set_gains(kps=np.zeros(16), kds=np.zeros(16))
-        q = np.zeros(16)
+        if mobile:
+            base = root.find("worldbody/body[@name='base_Link']")
+            self.robot.set_world_pose(position=np.fromstring(base.get("pos"), sep=" "))
+        self.indices = np.array([names.index(name) for name in order], dtype=np.int32)
+        q = np.zeros(len(order))
+        self.robot.get_articulation_controller().set_gains(kps=q.copy(), kds=q.copy())
         q[[3, 10]] = [-0.065, -0.050]
-        self.qvel = np.zeros(16)
-        self.qacc = np.zeros(16)
-        self.qeffort = np.zeros(16)
+        self.qvel = np.zeros_like(q)
+        self.qacc = np.zeros_like(q)
+        self.qeffort = np.zeros(len(NAMES))
         self.time = 0.0
         self.robot.set_joint_positions(q, joint_indices=self.indices)
         self.robot.set_joint_velocities(self.qvel, joint_indices=self.indices)
@@ -103,10 +121,20 @@ class IsaacPlant:
         print("ISAAC_PLANT_READY", roots[0], names, flush=True)
 
     def state(self):
-        return JointState(self.qpos, self.qvel, self.qacc, self.qeffort)
+        n = len(NAMES)
+        return JointState(self.qpos[:n], self.qvel[:n], self.qacc[:n], self.qeffort)
+
+    def _mobile_state(self):
+        n = len(NAMES)
+        return self.qpos[n:], self.qvel[n:], *self.robot.get_world_pose()
 
     def step(self, effort, external):
-        self.robot.set_joint_efforts(effort + external, joint_indices=self.indices)
+        torques = effort + external
+        if self.mobile is not None:
+            n = len(NAMES)
+            extra = self.mobile.effort(self.qpos[n:], self.qvel[n:], self.dt)
+            torques = np.concatenate((torques, extra))
+        self.robot.set_joint_efforts(torques, joint_indices=self.indices)
         self.world.step(render=False)
         qvel = self.robot.get_joint_velocities(joint_indices=self.indices).astype(float)
         self.qacc = (qvel - self.qvel) / self.dt
@@ -114,7 +142,7 @@ class IsaacPlant:
         self.qpos = self.robot.get_joint_positions(joint_indices=self.indices).astype(float)
         self.qeffort = effort.copy()
         self.time += self.dt
-        if not np.all(np.isfinite(np.concatenate(self.state().arrays()))):
+        if not np.all(np.isfinite(np.concatenate((self.qpos, self.qvel, self.qacc, torques)))):
             raise RuntimeError("Isaac Sim non-finite state")
 
     def close(self):

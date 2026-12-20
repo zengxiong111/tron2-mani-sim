@@ -123,7 +123,7 @@ def run_validation(plant, bridge, controller, outdir, probe=False):
             checks = dict(passed=False, reason="insufficient ARM pose records in hold")
         ok = ok and checks["passed"]
     result = dict(
-        firmware="2.8.7", model="DACH_TRON2A", engine=plant.engine, version=plant.version,
+        firmware="2.8.7", model=plant.variant, engine=plant.engine, version=plant.version,
         samples=len(rows), steps=loop.steps, elapsed_s=float(m[-1, 0]), sim_s=plant.time,
         init_ref_rad=ref[0, ELBOWS].tolist(), final_ref_rad=ref[-1, ELBOWS].tolist(),
         final_elbows_rad=q[-1, ELBOWS].tolist(),

@@ -1,0 +1,74 @@
+{
+  "firmware": "2.8.7",
+  "model": "DAM_TRON2A",
+  "engine": "MuJoCo",
+  "version": "3.3.7",
+  "samples": 1307,
+  "steps": 4951,
+  "elapsed_s": 4.953318082727492,
+  "sim_s": 4.950999999999988,
+  "init_ref_rad": [
+    -0.06499999761581421,
+    -0.05000000074505806
+  ],
+  "final_ref_rad": [
+    -0.2199999988079071,
+    -0.1899999976158142
+  ],
+  "final_elbows_rad": [
+    -0.21996703221155997,
+    -0.1899668512989465
+  ],
+  "end_absolute_error_rad": [
+    3.2966596347133725e-05,
+    3.314631686771041e-05
+  ],
+  "final_14_joint_max_abs_err_rad": 0.00014761675529512995,
+  "settled_14_joint_max_abs_err_rad": 0.0001539226694918136,
+  "max_abs_tracking_error_elbow_rad": [
+    0.019448154508898537,
+    0.002690600081936209
+  ],
+  "observed_new_cmd_hz": 236.00341841085694,
+  "pose_samples_seen": 1393,
+  "perturbation_test": {
+    "external_torque_Nm": 8.0,
+    "start_sim_s": 0.25,
+    "end_sim_s": 0.55,
+    "hold_ref_drift_rad": 0.0,
+    "sim_elbow_excursion_rad": 0.01943603980226518,
+    "arm_left_ee_peak_m": 0.008305193605949907,
+    "arm_right_ee_peak_m": 7.191356130476748e-05,
+    "arm_left_ee_recovery_m": 0.0008864202607279878,
+    "passed": true
+  },
+  "peak_move_tracking_error_rad": [
+    0.0006969313935231032,
+    1.215330701338761e-06,
+    9.181552374313103e-07,
+    0.002795332027807157,
+    1.1324245578907868e-06,
+    5.943801657247409e-05,
+    3.889213982619743e-06,
+    0.00024232259859163974,
+    1.7809500186062673e-08,
+    8.774282002705858e-07,
+    0.002690600081936209,
+    8.034431396568455e-07,
+    5.496743352333685e-05,
+    1.492994897719986e-08
+  ],
+  "unique_commands": 1170,
+  "reply_p50_p95_p99_ms": [
+    0.510083,
+    2.9267037000000005,
+    6.161690560000014
+  ],
+  "end_reason": "settled_window",
+  "warning_count": 0,
+  "movej_response": {
+    "success": 1,
+    "message": "moveJ accepted: 601 points, 2s"
+  },
+  "pass_functional": true
+}

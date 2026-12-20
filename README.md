@@ -4,11 +4,11 @@
 [![MuJoCo on Ubuntu](validation/badges/mujoco.svg)](validation/upstream.json)
 [![Isaac Sim on Ubuntu](validation/badges/isaac.svg)](validation/upstream.json)
 
-[简体中文](README.zh-CN.md) · [How it works](#how-the-controller-works) · [Ubuntu quick start](#ubuntu-quick-start) · [Benchmark API](#benchmark-api) · [Weekly updates](#weekly-updates-and-ubuntu-tests) · [Validation](validation/README.md)
+[简体中文](README.zh-CN.md) · [How it works](#how-the-controller-works) · [Ubuntu quick start](#ubuntu-quick-start) · [Mobile manipulator](#mobile-manipulator) · [Benchmark API](#benchmark-api) · [Weekly updates](#weekly-updates-and-ubuntu-tests) · [Validation](validation/README.md)
 
 A reusable simulation bridge for the **official LimX Dynamics TRON 2 V2.8.7 dual-arm controller**. The original ARM64 controller runs in a disposable QEMU guest while MuJoCo or Isaac Sim advances the robot dynamics on the host. Benchmark code can submit joint and Cartesian Move goals, stream Servo targets, and query measured state through the same Python interface regardless of the simulator.
 
-The pinned source is LimX's [TRON 2 firmware release](https://www.limxdynamics.com/zh/documents/920624900388032512), main software **2.8.7**, released December 14, 2026. The adapter verifies the full official archive and each selected controller and model file. This project uses the DACH_TRON2A configuration with 14 arm joints and two head joints.
+The pinned source is LimX's [TRON 2 firmware release](https://www.limxdynamics.com/zh/documents/920624900388032512), main software **2.8.7**, released December 14, 2026. The adapter verifies the full official archive and each selected controller and model file. The default DACH_TRON2A and optional DAM_TRON2A share 14 arm joints and two head joints.
 
 ## Supported scope
 
@@ -68,7 +68,7 @@ If a load pushes the elbow away from a fixed target, the position and velocity e
 | Physics backend | How the engine applies torque and reports state |
 | --- | --- |
 | [MuJoCo](tron2_sim/backends/mujoco.py) | Loads the stock MJCF, writes torque to `ctrl`, steps with `mj_step` and reads `qacc` and `qfrc_actuator`. External disturbances enter separately via `qfrc_applied`. |
-| [Isaac Sim](tron2_sim/backends/isaac.py) | Imports a fixed-base MJCF derivative without ground or target markers, disables self-collision and zeros drive gains. CPU PhysX receives motor effort plus disturbance via `set_joint_efforts`. The adapter estimates acceleration from successive velocities and reports the last commanded motor effort, excluding the disturbance. |
+| [Isaac Sim](tron2_sim/backends/isaac.py) | Imports an MJCF derivative with a fixed stand for DACH or a floating robot and ground for DAM, removes target markers, disables self-collision and zeros drive gains. CPU PhysX receives motor effort plus disturbance via `set_joint_efforts`. The adapter estimates acceleration from successive velocities and reports the last commanded motor effort, excluding the disturbance. |
 
 ### Deciding when an action is complete
 
@@ -138,6 +138,49 @@ python -m examples.motion_suite --backend mujoco --out results/mujoco-motion.jso
 # For a fresh Isaac guest:
 "$ISAAC_PYTHON" -m examples.motion_suite --backend isaac --out results/isaac-motion.json
 ```
+
+## Mobile manipulator
+
+Use `--model dam` for the [DAM_TRON2A](https://github.com/limxdynamics/tron2-robot-description/tree/6c01fc07eb0d004bc9c79a3466bb0542fbe0daf7/tron2a/DAM_TRON2A) with four independently steered wheels and a lift. The 16 arm and head channels still use the V2.8.7 Arm guest. A [host-side simulation controller](tron2_sim/mobile.py) computes the nine extra motor efforts from steering angle, wheel speed and lift feedback. Its gains and lift slew rate are simulation settings. The Ubuntu badges above cover DACH only.
+
+### Try the mobile model
+
+With the MuJoCo extra installed, use an existing firmware archive to add the 43 verified model files alongside DACH. For a fresh build with both models and the guest, replace `--part pc --model dam` with `--model both`.
+
+```bash
+python runtime/prepare.py --part pc --model dam --firmware robot-tron2-r-2.8.7.20261208101919.tar.gz
+python -m examples.mobile --offline --viewer
+```
+
+For a headless run, omit `--viewer`. On macOS use `mjpython` for the viewer. Without firmware, pass `--xml /path/to/tron2-robot-description/tron2a/DAM_TRON2A/xml/robot.xml` to the offline example. Keep the adjacent `meshes/` directory. Offline mode uses local arm PD and gravity compensation.
+
+To drive while the official Arm plugin executes MoveJ, start a fresh guest and run `python -m examples.mobile`. On Apple Silicon, `USE_HVF=1 bash runtime/run_vm.sh` enables hardware acceleration. The [example](examples/mobile.py) checks forward travel, lateral travel, yaw, braking, lift travel and arm error in `results/mobile.json`. See [MuJoCo results](validation/README.md#dam_tron2a-mobile-manipulation). The Isaac Sim path uses a floating root and ground plane and still needs a live PhysX test.
+
+### Control from a benchmark
+
+Start a fresh guest and run `python -m tron2_sim --backend mujoco --model dam --serve`. The simulation host listens on loopback port 28481 for the base (override with `--mobile-port`). The guest's arm ports and messages stay unchanged. Run the following on the simulation host with the arm ports accessible.
+
+```python
+import time
+from tron2_sim import ControllerClient, MobileClient
+
+arm = ControllerClient()
+arm.wait_ready()
+base = MobileClient()
+base.set_lift(0.12)
+try:
+    base.set_velocity(0.15, 0.0, 0.0)
+    time.sleep(1.0)
+finally:
+    base.set_velocity(0.0, 0.0, 0.0)
+state = base.state()
+print(state.chassis_pose, state.base_pose, state.lift, state.wheel_speeds)
+```
+
+- Velocity commands persist until changed. The axes are forward and left in m/s and counterclockwise yaw in rad/s, relative to the chassis. Use measured poses to check travel and allow time to brake.
+- `set_lift` targets the MJCF `lift_Joint` coordinate, 0 to 0.611 m. **Larger values lower the torso** when the wheels are grounded. Check arm clearance before lowering. Hanging grippers can hit the chassis before the joint limit.
+- `chassis_pose` and `base_pose` are world-frame poses of `chassis_Link` and the moving torso `base_Link`, each in xyz + wxyz order. Arm Cartesian commands and `get_ee_pose()` remain relative to `base_Link`. Steering angles and wheel speeds use front left, front right, rear left, rear right order.
+- In your own loop use `create_plant("mujoco", model="dam")` from `tron2_sim.backends` and call the same methods on `plant.mobile`. Continue calling `SimulationLoop.tick()`. The ordinary `--probe`, `examples.sequence` and `examples.motion_suite` accept `--model dam` with the chassis commanded to rest.
 
 ## Benchmark API
 
@@ -271,7 +314,7 @@ Public pull requests run [offline CI](.github/workflows/ci.yml) on GitHub-hosted
 
 ## Reproduction and limits
 
-See [verified results](validation/README.md). The Isaac adapter imports a fixed-base derivative of the official MJCF, strips the ground and target markers, and disables self-collision. MuJoCo loads the stock MJCF. Isaac uses the CPU PhysX backend; physics/geometry parity and a real-time 300 Hz loop are further work.
+See [verified results](validation/README.md). The DACH Isaac adapter imports a fixed-base derivative of the official MJCF, strips the ground and target markers, and disables self-collision. MuJoCo loads the stock MJCF. Isaac uses the CPU PhysX backend; physics/geometry parity and a real-time 300 Hz loop are further work.
 
 The validated motion services are the official Arm plugin's MoveJ, MoveP, MoveL, ServoJ and ServoP. The gateway uses the firmware's Move service (wire values 0, 3, 1 respectively) and structured Servo topic. Other subsystems, including head, chassis and end-effector tool calibration, require their own integration. The original controller reports a friction compensation fallback to gravity and payload compensation on the simulation serial.
 

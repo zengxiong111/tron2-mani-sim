@@ -1,4 +1,4 @@
-"""Rebuild a temporary ARM64 guest and/or the PC model locally. Linux, Python 3.10+."""
+"""Rebuild a temporary ARM64 guest and/or host models locally. Python 3.10+."""
 
 import argparse
 import gzip
@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tarfile
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
@@ -15,7 +16,10 @@ HERE = Path(__file__).resolve().parent
 META = json.loads((HERE / "manifest.json").read_text())
 BUILD = HERE / "build"
 GUEST = BUILD / "guest"
-MODEL_PREFIX = "etc/robot_description/tron2a/DACH_TRON2A/"
+MODELS = {
+    "dach": ("model", "DACH_TRON2A", "model"),
+    "dam": ("mobile_model", "DAM_TRON2A", "DAM_TRON2A"),
+}
 BLOCK = 1024**2
 
 
@@ -65,7 +69,14 @@ def install_debian(cache):
     with ThreadPoolExecutor(4) as pool:
         paths = list(pool.map(fetch, META["debian_arm64"].items()))
     for path in paths:
-        subprocess.run(["dpkg-deb", "-x", str(path), str(GUEST)], check=True)
+        if sys.platform == "darwin" and not shutil.which("dpkg-deb"):
+            # The built-in bsdtar reads the ar container as well as its data tarball.
+            with subprocess.Popen(["tar", "-xOf", path, "data.tar.*"], stdout=subprocess.PIPE) as deb:
+                subprocess.run(["tar", "-xf", "-", "-C", GUEST], stdin=deb.stdout, check=True)
+                if deb.wait() != 0:
+                    raise RuntimeError(f"Could not read Debian package {path}")
+        else:
+            subprocess.run(["dpkg-deb", "-x", str(path), str(GUEST)], check=True)
     for name in (
         "virtio_mmio",
         "virtio_net",
@@ -97,9 +108,11 @@ def install_official(args, vm, model):
         for rel, sha in META["controller"].items():
             files[rel] = (GUEST / "opt/limx/install" / rel, sha)
     if model:
-        for rel, sha in META["model"].items():
-            assert rel.startswith(MODEL_PREFIX)
-            files[rel] = (BUILD / "model" / rel[len(MODEL_PREFIX) :], sha)
+        for name, (key, variant, directory) in MODELS.items():
+            if args.model in (name, "both"):
+                prefix = f"etc/robot_description/tron2a/{variant}"
+                for rel, sha in META[key].items():
+                    files[rel] = (BUILD / directory / Path(rel).relative_to(prefix), sha)
 
     def write(rel, f):
         dest, sha = files[rel]
@@ -209,6 +222,8 @@ if __name__ == "__main__":
     source.add_argument("--install", type=Path, help="offline extracted V2.8.7 install directory")
     p.add_argument("--debs-cache", type=Path, default=HERE / "cache")
     p.add_argument("--part", choices=("both", "pc", "arm"), default="both")
+    p.add_argument("--model", choices=(*MODELS, "both"), default="dach",
+                   help="host models to extract (the ARM guest always runs the 16-channel plugin)")
     arg = p.parse_args()
     want_vm, want_model = arg.part != "pc", arg.part != "arm"
     if want_vm and (GUEST.exists() or GUEST.is_symlink()):
