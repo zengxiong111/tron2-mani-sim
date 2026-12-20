@@ -40,6 +40,36 @@ TAIL = (
 )
 STATE_DEF = HEAD + b"float32[] vd\nfloat32[] tau\n" + TAIL
 CMD_DEF = HEAD + b"float32[] tau\nfloat32[] kp\nfloat32[] kd\nuint8[] mode\n" + TAIL
+SERVO_SIG = b"4b7d974086d4060e7db4613a7e6c3ba4"
+SERVO_DEF = (
+    b"std_msgs/MultiArrayLayout layout\nfloat64[] data\n"
+    + b"=" * 80
+    + b"\nMSG: std_msgs/MultiArrayLayout\nstd_msgs/MultiArrayDimension[] dim\nuint32 data_offset\n"
+    + b"=" * 80
+    + b"\nMSG: std_msgs/MultiArrayDimension\nstring label\nuint32 size\nuint32 stride\n"
+)
+
+
+def pack_servo(servo_type, target_group, values):
+    data = [servo_type, target_group, *values]
+    return struct.pack(f"<III{len(data)}d", 0, 0, len(data), *data)
+
+
+def decode_pose_array(raw):
+    """Read controller FK, converting ROS xyz+xyzw to SDK xyz+wxyz."""
+    if len(raw) < 132:
+        return None
+    frame_len = HEADER.unpack_from(raw)[3]
+    off = HEADER.size + frame_len
+    if off + 116 != len(raw) or raw[HEADER.size : off].strip(b"/") != b"base_Link":
+        return None
+    count, *values = struct.unpack_from("<I14d", raw, off)
+    if count != 2 or not all(map(math.isfinite, values)):
+        return None
+    return (
+        (*values[:3], values[6], *values[3:6]),
+        (*values[7:10], values[13], *values[10:13]),
+    )
 
 
 def pack_state(seq, stamp_ns, q, v, vd, tau):
@@ -96,6 +126,7 @@ class Bus:
         self.destroy_sub = bind("subscriber_destroy", None, P)
         self.shutdown = bind("shutdown", None)
         self.latest = None
+        self.latest_state = None
         self.rx = 0
         if not initialize(b"arm_lab_gateway"):
             raise RuntimeError("mros_init failed")
@@ -108,19 +139,17 @@ class Bus:
 
         # Read the controller's FK output, independently of our joint feedback.
         self.pose = (0,) + (0.0,) * 6
+        self.pose_full = None
 
         @Callback
         def receive_pose(ptr, n, _):
             if not (ptr and 132 <= n <= 1024):
                 return
-            raw = C.string_at(ptr, n)
-            frame_len = HEADER.unpack_from(raw)[3]
-            off = HEADER.size + frame_len
-            if off + 116 != n or raw[HEADER.size : off].strip(b"/") != b"base_Link":
-                return
-            count, *values = struct.unpack_from("<I14d", raw, off)
-            if count == 2 and all(map(math.isfinite, values)):
-                self.pose = (self.pose[0] + 1, *values[:3], *values[7:10])
+            poses = decode_pose_array(C.string_at(ptr, n))
+            if poses is not None:
+                sequence = self.pose[0] + 1
+                self.pose_full = (sequence, *poses)
+                self.pose = (sequence, *poses[0][:3], *poses[1][:3])
 
         self.receive_pose = receive_pose
         self.pose_sub = self.sub(
@@ -140,7 +169,10 @@ class Bus:
         self.state = self.create(
             b"/hil287/state", b"controller_msgs/JointState", STATE_SIG, STATE_DEF, 1
         )
-        if not self.state or not self.cmd or not self.pose_sub:
+        self.servo = self.create(
+            b"/arm/servo/cmd", b"std_msgs/Float64MultiArray", SERVO_SIG, SERVO_DEF, 1
+        )
+        if not self.state or not self.cmd or not self.pose_sub or not self.servo:
             raise RuntimeError("failed to create MROS endpoints")
 
     def send(self, seq, q, v, vd, tau):
@@ -148,11 +180,21 @@ class Bus:
         rc = self.publish(self.state, buf, len(buf))
         if rc < 0:
             raise RuntimeError(f"MROS publish error {rc}")
+        self.latest_state = (seq, q, v, vd, tau)
+
+    def send_servo(self, servo_type, target_group, values):
+        if not self.pub_ok(self.servo):
+            raise RuntimeError("servo publisher has not negotiated")
+        wire = pack_servo(servo_type, target_group, values)
+        rc = self.publish(self.servo, wire, len(wire))
+        if rc < 0:
+            raise RuntimeError(f"MROS servo publish error {rc}")
 
     def close(self):
         self.destroy_sub(self.pose_sub)
         self.destroy_sub(self.cmd)
         self.destroy_pub(self.state)
+        self.destroy_pub(self.servo)
         self.shutdown()
 
 

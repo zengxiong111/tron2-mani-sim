@@ -1,8 +1,42 @@
 # Validation results
 
-The release candidate was exercised on December 20, 2026 with the official, checksum-verified V2.8.7 ARM64 plugin in QEMU 8.2.2 TCG. The Ubuntu host was 24.04.5 LTS (x86-64); the Isaac host had an RTX 5080 and driver 580.196.07. Isaac Sim 5.1.0 used CPU PhysX. The split run used a separate arm64 macOS computer running MuJoCo 3.3.7, connecting to the Ubuntu guest through an SSH tunnel over ZeroTier.
+The official, checksum-verified V2.8.7 ARM64 plugin was exercised on December 20, 2026 in QEMU 8.2.2 TCG. The Ubuntu host was 24.04.5 LTS (x86-64); the Isaac host had an RTX 5080 and driver 580.196.07. Isaac Sim 5.1.0 used CPU PhysX. The split run used a separate arm64 macOS computer running MuJoCo 3.3.7, connecting to the Ubuntu guest through an SSH tunnel over ZeroTier.
 
-## MoveJ and external perturbation
+## v0.2.0 Arm motion suite
+
+[Motion suite](../examples/motion_suite.py) runs ten checks consecutively against the original controller in each simulator. Both sessions ended with `LAB-END status=0`.
+
+| Check | Measured metric | MuJoCo | Isaac Sim | Result |
+| --- | --- | ---: | ---: | --- |
+| MoveJ, dual | Maximum joint error (rad) | 0.001839 | 0.000090 | PASS |
+| Joint-state query | Maximum difference from 16-axis plant (rad) | 0.00001380 | 0.00000170 | PASS |
+| MoveP, left | TCP position error (mm) | 2.334 | 1.444 | PASS |
+| MoveL, dual, two waypoints with blend | Maximum TCP position error (mm) | 1.865 | 0.663 | PASS |
+| MoveL, left, speed parameter | TCP position error (mm) | 0.640 | 0.259 | PASS |
+| MoveL, right, acceleration parameter | TCP position error (mm) | 0.683 | 0.181 | PASS |
+| ServoJ, dual | Maximum joint error (rad) | 0.00000293 | 0.00001902 | PASS |
+| ServoJ, left | Maximum joint error (rad) | 0.00000170 | 0.00000703 | PASS |
+| ServoP, right | TCP position error (mm) | 0.625 | 0.254 | PASS |
+| ServoP, dual | Maximum TCP position error (mm) | 0.647 | 0.258 | PASS |
+
+The duration-based MoveL traversed 30 mm at both end effectors and the firmware accepted a 541-point, 1.8 s blended path. Measured peak cross-track deviations were 1.951 mm in MuJoCo and 1.842 mm in Isaac. The speed- and acceleration-based MoveL cases commanded additional 18 mm motions; all endpoint and cross-track checks passed. Both planners accepted MoveP's 451-point, 1.5 s trajectory.
+
+Each Servo test published 160 target samples in four seconds (about 40 Hz). Servo passes require measured movement and final tracking, independently of publication acknowledgements; the test does not establish a real-time 300 Hz control loop.
+
+[MuJoCo complete suite data](artifacts/mujoco-motion-suite.json) · [Isaac complete suite data](artifacts/isaac-motion-suite.json)
+
+The official SDK describes the public motion semantics, while the firmware archive's `install/share/tron2_manipulation_arm/README.md` documents the Arm plugin's service and topic wire contract.
+
+After the motion gateway upgrade, the original 8 N·m disturbance experiment was repeated on Ubuntu with both engines. Both returned `pass_functional=true`, `perturbation_test.passed=true` and guest exit status 0.
+
+| Engine | 14-axis final 0.2 s max error (rad) | Distinct command rate (Hz) | Evidence |
+| --- | ---: | ---: | --- |
+| MuJoCo | 0.00000783 | 98.82 | [Metrics](artifacts/v02-mujoco-probe/metrics.json), [trace](artifacts/v02-mujoco-probe/trace.csv) |
+| Isaac Sim | 0.00000906 | 37.59 | [Metrics](artifacts/v02-isaac-probe/metrics.json), [trace](artifacts/v02-isaac-probe/trace.csv) |
+
+## v0.1.0 baseline experiments
+
+### MoveJ and external perturbation
 
 Each experiment starts from a measured pose, applies +8 N·m to the simulated left elbow from 0.25 to 0.55 seconds, and submits the two-second MoveJ through the public controller client. All three ARM sessions accepted 601 trajectory points and exited with `LAB-END status=0`.
 
@@ -14,23 +48,23 @@ Each experiment starts from a measured pose, applies +8 N·m to the simulated le
 
 The acceptance criterion for the last 0.2 seconds is 0.03 rad across all 14 arm axes. The controller's end-effector coordinates are its own forward-kinematics output from the state stream. Both MuJoCo runs had zero numeric warnings; Isaac passed finite-state checks and has no directly comparable warning counter.
 
-### MuJoCo
+#### MuJoCo
 
 ![MuJoCo disturbance and MoveJ](artifacts/mujoco-probe/feedback.png)
 
 [Metrics](artifacts/mujoco-probe/metrics.json) · [Trace](artifacts/mujoco-probe/trace.csv)
 
-### Isaac Sim
+#### Isaac Sim
 
 ![Isaac Sim disturbance and MoveJ](artifacts/isaac-probe/feedback.png)
 
 [Metrics](artifacts/isaac-probe/metrics.json) · [Trace](artifacts/isaac-probe/trace.csv)
 
-### Separate computers
+#### Separate computers
 
 [Metrics](artifacts/split-zerotier/metrics.json) · [Trace](artifacts/split-zerotier/trace.csv) · [Feedback figure](artifacts/split-zerotier/feedback.png)
 
-## Repeated benchmark MoveJ
+### Repeated benchmark MoveJ
 
 The [sequence example](../examples/sequence.py) submitted two successive goals in a single guest session. The second goal exercises both arms' shoulder pitch, elbow and wrist yaw channels. Each service response was successful, and the joint states remained within 0.03 rad of each target over a 0.4 s simulated settling window.
 
@@ -45,4 +79,4 @@ The [sequence example](../examples/sequence.py) submitted two successive goals i
 
 The simulations exercise the original controller and the shared API. Observed command frequency is a distinct-receive count divided by host elapsed time; it is not the controller's configured 300 Hz update rate. Isaac probe physics advanced 3.684 s in 8.687 s of host wall time. Its model is a fixed-base derivative with self-collision disabled and the original ground/visual markers removed; the MJCF importer also logged geometry-type and USD material-path warnings. The original controller falls back to gravity and payload compensation when usable identified friction parameters are absent.
 
-These tests establish functional connectivity for DACH_TRON2A MoveJ; they leave real-time performance, model parity, other motion services and hardware validation open.
+These tests establish functional connectivity for DACH_TRON2A Arm MoveJ, MoveP, MoveL, ServoJ and ServoP; other controller subsystems, real-time performance, model parity and hardware validation remain open.

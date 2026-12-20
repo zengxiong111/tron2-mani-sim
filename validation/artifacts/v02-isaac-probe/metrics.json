@@ -1,0 +1,74 @@
+{
+  "firmware": "2.8.7",
+  "model": "DACH_TRON2A",
+  "engine": "Isaac Sim / PhysX",
+  "version": "5.1.0",
+  "samples": 394,
+  "steps": 4716,
+  "elapsed_s": 10.428581601998303,
+  "sim_s": 4.71599999999991,
+  "init_ref_rad": [
+    -0.06499999761581421,
+    -0.05000000074505806
+  ],
+  "final_ref_rad": [
+    -0.2199999988079071,
+    -0.1899999976158142
+  ],
+  "final_elbows_rad": [
+    -0.21999099850654602,
+    -0.18999098241329193
+  ],
+  "end_absolute_error_rad": [
+    9.000301361083984e-06,
+    9.015202522277832e-06
+  ],
+  "final_14_joint_max_abs_err_rad": 9.015202522277832e-06,
+  "settled_14_joint_max_abs_err_rad": 9.059906005859375e-06,
+  "max_abs_tracking_error_elbow_rad": [
+    0.020600896328687668,
+    0.0052462369203567505
+  ],
+  "observed_new_cmd_hz": 37.58900442653542,
+  "pose_samples_seen": 2519,
+  "perturbation_test": {
+    "external_torque_Nm": 8.0,
+    "start_sim_s": 0.25,
+    "end_sim_s": 0.55,
+    "hold_ref_drift_rad": 0.0,
+    "sim_elbow_excursion_rad": 0.02060183510184288,
+    "arm_left_ee_peak_m": 0.011150452857041674,
+    "arm_right_ee_peak_m": 1.0139351434716594e-07,
+    "arm_left_ee_recovery_m": 0.0006546745105263434,
+    "passed": true
+  },
+  "peak_move_tracking_error_rad": [
+    0.001094430088471654,
+    3.8298323090657505e-06,
+    2.8886984466680588e-06,
+    0.0058071911334991455,
+    1.999966009691434e-06,
+    0.00020504931529785608,
+    3.2109054473039578e-06,
+    0.0009888468878784806,
+    2.3075254906856912e-06,
+    2.332261374249356e-06,
+    0.0052462369203567505,
+    1.7048911411521317e-06,
+    0.00018526825721210116,
+    1.3834968939363534e-06
+  ],
+  "unique_commands": 393,
+  "reply_p50_p95_p99_ms": [
+    2.8085839999999997,
+    9.013590749999997,
+    14.499815819999988
+  ],
+  "end_reason": "settled_window",
+  "warning_count": null,
+  "movej_response": {
+    "success": 1,
+    "message": "moveJ accepted: 601 points, 2s"
+  },
+  "pass_functional": true
+}

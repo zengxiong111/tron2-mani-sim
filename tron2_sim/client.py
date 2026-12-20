@@ -11,6 +11,7 @@ from typing import Sequence
 import numpy as np
 
 from .protocol import ACK, CONTROL_PORT, PORT, STATE_PACKET, decode_cmd, read_exact
+from .motion import cartesian_poses, cartesian_waypoint, joint_positions, joint_waypoint
 
 
 def vector(values, length, label):
@@ -123,44 +124,137 @@ class MotorBridge:
         self.close()
 
 
+def exchange_control(connection, stream, message):
+    connection.sendall(json.dumps(message).encode("utf-8") + b"\n")
+    raw = stream.readline(16385)
+    if not raw or len(raw) > 16384 or not raw.endswith(b"\n"):
+        raise RuntimeError("invalid control-service reply")
+    response = json.loads(raw)
+    if not isinstance(response, dict) or response.get("ok") is not True:
+        raise RuntimeError(response.get("error", "control service failed") if isinstance(response, dict) else "invalid response")
+    return response
+
+
+class ServoStream:
+    """Persistent connection for low-overhead official Arm ServoJ/ServoP publication."""
+
+    def __init__(self, host, port, timeout=2):
+        self.socket = socket.create_connection((host, port), timeout=timeout)
+        self.socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        self.stream = self.socket.makefile("rb")
+
+    def servo_j(self, positions, target_group=2):
+        q = joint_positions(positions, target_group)
+        return exchange_control(self.socket, self.stream, {
+            "op": "servo_j", "positions": q, "target_group": target_group,
+        })["published"]
+
+    def servo_p(self, poses, target_group=2):
+        poses = cartesian_poses(poses, target_group)
+        return exchange_control(self.socket, self.stream, {
+            "op": "servo_p", "poses": poses, "target_group": target_group,
+        })["published"]
+
+    def close(self):
+        self.stream.close()
+        self.socket.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+
 class ControllerClient:
-    """Submit MoveJ goals while the simulator streams motor feedback independently."""
+    """Official V2.8.7 Arm Move and Servo client, independent of the simulator."""
 
     def __init__(self, host="127.0.0.1", port=CONTROL_PORT):
         self.host = host
         self.port = port
 
-    def _call(self, message, timeout=15):
+    def _call(self, message, timeout=100):
         with socket.create_connection((self.host, self.port), timeout=timeout) as connection:
-            connection.sendall(json.dumps(message).encode("utf-8") + b"\n")
             with connection.makefile("rb") as stream:
-                raw = stream.readline(16385)
-        if not raw or len(raw) > 16384 or not raw.endswith(b"\n"):
-            raise RuntimeError("invalid control-service reply")
-        response = json.loads(raw)
-        if not isinstance(response, dict) or response.get("ok") is not True:
-            raise RuntimeError(response.get("error", "control service failed") if isinstance(response, dict) else "invalid response")
-        return response
+                return exchange_control(connection, stream, message)
 
     def status(self):
         return self._call({"op": "status"}, timeout=2)
 
-    def wait_ready(self, timeout=30):
+    def wait_ready(self, timeout=30, *, servo=False):
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             try:
                 response = self.status()
-                if response["ready"]:
+                if response["ready"] and (not servo or response.get("servo_ready")):
                     return response
             except (OSError, RuntimeError):
                 pass
             time.sleep(0.1)
         raise TimeoutError("controller did not become ready")
 
-    def move_j(self, positions, duration=2.0):
-        """Submit 14 arm angles in radians. Return after service acceptance."""
-        q = vector(positions, 14, "positions")
-        duration = float(duration)
-        if not math.isfinite(duration) or not 0 < duration <= 60:
-            raise ValueError("duration must be in (0, 60] seconds")
-        return self._call({"op": "move_j", "positions": q.tolist(), "duration": duration})["result"]
+    def move_j(self, positions, duration=2.0, target_group=2):
+        """Submit 7 or 14 arm angles in radians; return after service acceptance."""
+        waypoint = joint_waypoint(positions, duration, target_group)
+        return self._call({
+            "op": "move_j", "positions": waypoint["joint_positions"],
+            "duration": waypoint["execution_duration"], "target_group": target_group,
+        })["result"]
+
+    def move_p(self, poses, duration=2.0, target_group=2):
+        """Plan to a Cartesian endpoint, using xyz+qwqxqyqz for each arm."""
+        waypoint = cartesian_waypoint(poses, target_group, duration)
+        return self._call({
+            "op": "move_p", "poses": waypoint["poses"], "duration": waypoint["execution_duration"],
+            "target_group": target_group,
+        })["result"]
+
+    def move_l(self, poses, duration=None, target_group=2, *, speed=0.0, acceleration=0.0):
+        """Request a Cartesian linear motion. Select one timing parameter."""
+        if duration is None:
+            duration = 0.0 if speed or acceleration else 2.0
+        waypoint = cartesian_waypoint(poses, target_group, duration, speed, acceleration)
+        return self.move_l_waypoints([waypoint])
+
+    def move_l_waypoints(self, waypoints):
+        """Submit the official multi-waypoint MoveL format with blending radii."""
+        waypoints = list(waypoints)
+        if not 1 <= len(waypoints) <= 64:
+            raise ValueError("MoveL requires between 1 and 64 waypoints")
+        if any(not isinstance(wp, dict) for wp in waypoints):
+            raise ValueError("MoveL waypoints must be mappings")
+        normalized = [cartesian_waypoint(
+            wp.get("poses"), wp.get("target_group", 2), wp.get("execution_duration", 0),
+            wp.get("execution_speed", 0), wp.get("execution_acc", 0), wp.get("blending_radius", 0),
+        ) for wp in waypoints]
+        return self._call({"op": "move_l", "waypoints": normalized})["result"]
+
+    def servo_stream(self, timeout=2):
+        """Open a persistent ServoJ/ServoP connection; keep feedback running separately."""
+        return ServoStream(self.host, self.port, timeout)
+
+    def servo_j(self, positions, target_group=2):
+        """Publish one arm joint target. The firmware owns filtering and arbitration."""
+        with self.servo_stream() as stream:
+            return stream.servo_j(positions, target_group)
+
+    def servo_p(self, poses, target_group=2):
+        """Publish one Cartesian target in xyz+qwqxqyqz format."""
+        with self.servo_stream() as stream:
+            return stream.servo_p(poses, target_group)
+
+    def get_ee_pose(self):
+        """Return measured controller FK, shape (2,7), in the base_Link frame."""
+        response = self._call({"op": "get_ee_pose"}, timeout=2)
+        if len(response["poses"]) != 2:
+            raise RuntimeError("expected two controller end-effector poses")
+        return np.asarray([
+            cartesian_poses(pose, group) for group, pose in enumerate(response["poses"])
+        ])
+
+    def get_joint_state(self):
+        """Return the most recent 16-channel simulator joint feedback."""
+        response = self._call({"op": "get_joint_state"}, timeout=2)
+        state = JointState(response["positions"], response["velocities"], response["accelerations"], response["efforts"])
+        state.arrays()
+        return state

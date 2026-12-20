@@ -11,6 +11,7 @@ import numpy as np
 
 from tron2_sim import ControllerClient, JointState, MotorBridge, MotorCommand
 from tron2_sim import protocol
+from tron2_sim import motion
 
 
 @contextmanager
@@ -42,13 +43,23 @@ class FakeMotor(socketserver.BaseRequestHandler):
 
 class FakeService(socketserver.StreamRequestHandler):
     def handle(self):
-        request = json.loads(self.rfile.readline())
-        self.server.received = request
-        if request["op"] == "status":
-            response = {"ok": True, "ready": True, "firmware": "2.8.7"}
-        else:
-            response = {"ok": True, "result": {"success": 1, "message": "accepted"}}
-        self.wfile.write(json.dumps(response).encode("utf-8") + b"\n")
+        while (line := self.rfile.readline()):
+            request = json.loads(line)
+            self.server.received = request
+            if request["op"] == "status":
+                response = {"ok": True, "ready": True, "firmware": "2.8.7", "servo_ready": True}
+            elif request["op"] in ("servo_j", "servo_p"):
+                response = {"ok": True, "published": True}
+            elif request["op"] == "get_ee_pose":
+                response = {"ok": True, "poses": [[0.4, 0.2, -0.2, 1, 0, 0, 0],
+                                                     [0.4, -0.2, -0.2, 1, 0, 0, 0]]}
+            elif request["op"] == "get_joint_state":
+                response = {"ok": True, **{key: [0.0] * 16 for key in (
+                    "positions", "velocities", "accelerations", "efforts",
+                )}}
+            else:
+                response = {"ok": True, "result": {"success": 1, "message": "accepted"}}
+            self.wfile.write(json.dumps(response).encode("utf-8") + b"\n")
 
 
 class ClientTests(unittest.TestCase):
@@ -70,8 +81,28 @@ class ClientTests(unittest.TestCase):
             self.assertTrue(controller.wait_ready(timeout=1)["ready"])
             self.assertEqual(controller.move_j(np.zeros(14), 1.5)["success"], 1)
             self.assertEqual(server.received, {
-                "op": "move_j", "positions": [0.0] * 14, "duration": 1.5,
+                "op": "move_j", "positions": [0.0] * 14, "duration": 1.5, "target_group": 2,
             })
+
+    def test_cartesian_and_servo_client(self):
+        pose = [0.4, 0.2, -0.2, 1, 0, 0, 0]
+        with listener(FakeService) as server:
+            controller = ControllerClient(port=server.server_address[1])
+            self.assertTrue(controller.wait_ready(timeout=1, servo=True)["servo_ready"])
+            self.assertEqual(controller.move_p(pose, 2, 0)["success"], 1)
+            self.assertEqual(server.received["target_group"], 0)
+            self.assertEqual(controller.move_l(pose, 1, 0)["success"], 1)
+            self.assertEqual(server.received["waypoints"][0]["poses"], pose)
+            self.assertEqual(controller.move_l(pose, target_group=0, speed=0.04)["success"], 1)
+            self.assertEqual(server.received["waypoints"][0]["execution_duration"], 0.0)
+            self.assertEqual(server.received["waypoints"][0]["execution_speed"], 0.04)
+            self.assertEqual(controller.get_ee_pose().shape, (2, 7))
+            self.assertEqual(len(controller.get_joint_state().positions), 16)
+            with controller.servo_stream() as stream:
+                self.assertTrue(stream.servo_j([0.0] * 7, 1))
+                self.assertEqual(server.received["target_group"], 1)
+                self.assertTrue(stream.servo_p(pose, 0))
+                self.assertEqual(server.received["poses"], pose)
 
     def test_reject_invalid_shapes(self):
         controller = ControllerClient()
@@ -83,11 +114,25 @@ class ClientTests(unittest.TestCase):
             JointState([0] * 16, [0] * 16, [0] * 16, [0] * 15).arrays()
 
     def test_guest_validates_joint_limits(self):
-        with patch.dict("sys.modules", {"mros_io": protocol}):
+        with patch.dict("sys.modules", {"mros_io": protocol, "motion": motion}):
             from runtime.control_server import validate_goal
             validate_goal([0.0] * 14, 2, [(-1, 1)] * 14)
             with self.assertRaises(ValueError):
                 validate_goal([2.0] + [0.0] * 13, 2, [(-1, 1)] * 14)
+
+    def test_motion_wire_and_validation(self):
+        values = protocol.pack_servo(motion.SERVO_J, 0, [0.0] * 7)
+        self.assertEqual(struct.unpack_from("<III", values), (0, 0, 9))
+        self.assertEqual(struct.unpack_from("<9d", values, 12), (0.0,) * 9)
+        self.assertEqual((motion.MOVE_J, motion.MOVE_L, motion.MOVE_P), (0, 1, 3))
+        frame = b"base_Link"
+        raw = protocol.HEADER.pack(1, 0, 0, len(frame)) + frame
+        raw += struct.pack("<I14d", 2, 1, 2, 3, 0, 0, 0, 1, 4, 5, 6, 0, 0, 0, 1)
+        self.assertEqual(protocol.decode_pose_array(raw), ((1, 2, 3, 1, 0, 0, 0), (4, 5, 6, 1, 0, 0, 0)))
+        with self.assertRaises(ValueError):
+            motion.cartesian_waypoint([0.0] * 7, target_group=0)
+        with self.assertRaises(ValueError):
+            motion.timing(1, 1, 0)
 
     def test_manifest_pins_official_release(self):
         manifest = json.loads(Path("runtime/manifest.json").read_text())

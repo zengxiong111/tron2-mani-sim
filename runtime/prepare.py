@@ -165,6 +165,7 @@ def setup_vm(cache):
     for f in ("trial.sh", "gateway.py", "control_server.py", "mini.yaml"):
         shutil.copyfile(HERE / f, GUEST / "test" / f)
     shutil.copyfile(HERE.parent / "tron2_sim" / "protocol.py", GUEST / "test" / "mros_io.py")
+    shutil.copyfile(HERE.parent / "tron2_sim" / "motion.py", GUEST / "test" / "motion.py")
     (GUEST / "test/isolated-arm-lab").touch()
     # Owner 0 inside the guest, no host-side privileges or device access required.
     with (BUILD / "vm.cpio").open("wb") as out:

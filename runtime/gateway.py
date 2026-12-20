@@ -3,7 +3,6 @@
 import math
 import socket
 import threading
-import time
 from pathlib import Path
 from mros_io import Bus, STATE_PACKET, PORT, ACK, require_sandbox, read_exact
 from control_server import ControlServer
@@ -13,7 +12,7 @@ def main():
     require_sandbox()
     bus = Bus()
     ix = recv = 0
-    control = ControlServer()
+    control = ControlServer(bus)
     control_thread = threading.Thread(target=control.serve_forever, daemon=True)
     control_thread.start()
     try:
