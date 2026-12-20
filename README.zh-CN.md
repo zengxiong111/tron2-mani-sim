@@ -111,7 +111,7 @@ python -m examples.motion_suite --backend mujoco --out results/mujoco-motion.jso
 
 如果控制器和仿真器部署在两台物理机，请按照[双机模式](README.md#separate-controller-and-simulator-computers)转发电机端口和运控服务端口。
 
-Ubuntu 实测范围为 DACH_TRON2A 双臂 MoveJ、MoveP、MoveL、ServoJ、ServoP 和闭环扰动响应。Isaac 使用固定基座、CPU PhysX，完整物理模型一致性和其他控制器子系统仍需进一步验证。运行日志、官方固件和虚拟机镜像保存在本机，适配层源码采用 Apache-2.0。
+固定底座 DACH_TRON2A 在 Ubuntu 上实测了双臂 MoveJ、MoveP、MoveL、ServoJ、ServoP 和闭环扰动响应。Isaac 使用 CPU PhysX，完整物理模型一致性和其他控制器子系统仍需进一步验证。运行日志、官方固件和虚拟机镜像保存在本机，适配层源码采用 Apache-2.0。
 
 ## 移动底盘版
 
@@ -128,7 +128,17 @@ python -m examples.mobile --offline --viewer
 
 无图形界面时去掉 `--viewer`。macOS 打开窗口时请用 `mjpython` 代替 `python`。如果只有逐际模型仓库，可直接给离线示例加上 `--xml /path/to/tron2-robot-description/tron2a/DAM_TRON2A/xml/robot.xml`，保留同级的 `meshes/` 目录。离线模式用本地 PD 和重力补偿控制双臂。
 
-要让官方 Arm 插件执行 MoveJ 并同时移动底盘，启动新虚拟机后运行 `python -m examples.mobile`。Apple 芯片的 Mac 可用 `USE_HVF=1 bash runtime/run_vm.sh` 开启硬件加速。[示例](examples/mobile.py)会检查前进、横移、转向、刹停、升降和双臂误差，结果写入 `results/mobile.json`。可对照 [MuJoCo 实测记录](validation/README.md#dam_tron2a-mobile-manipulation)。Isaac Sim 移动版已接入浮动基座和地面，尚待 PhysX 实测。
+要让官方 Arm 插件执行 MoveJ 并同时移动底盘，每次运行前都要启动一台新虚拟机。Apple 芯片的 Mac 可用 `USE_HVF=1 bash runtime/run_vm.sh` 开启硬件加速。
+
+```bash
+# MuJoCo
+python -m examples.mobile
+
+# Ubuntu 上的 Isaac Sim 5.1
+"$ISAAC_PYTHON" -m examples.mobile --backend isaac
+```
+
+[示例](examples/mobile.py)会检查前进、横移、转向、刹停、升降和双臂误差。除了最后一帧的最大轮速，还会记录刹停最后 0.2 秒内采到的四轮角速度绝对值峰值，要求低于 0.1 rad/s。结果写入 `results/mobile.json`，可对照 [MuJoCo 和 Isaac Sim 实测记录](validation/README.md#dam_tron2a-mobile-manipulation)。
 
 ### 通过 Benchmark 控制底盘
 

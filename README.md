@@ -154,7 +154,17 @@ python -m examples.mobile --offline --viewer
 
 For a headless run, omit `--viewer`. On macOS use `mjpython` for the viewer. Without firmware, pass `--xml /path/to/tron2-robot-description/tron2a/DAM_TRON2A/xml/robot.xml` to the offline example. Keep the adjacent `meshes/` directory. Offline mode uses local arm PD and gravity compensation.
 
-To drive while the official Arm plugin executes MoveJ, start a fresh guest and run `python -m examples.mobile`. On Apple Silicon, `USE_HVF=1 bash runtime/run_vm.sh` enables hardware acceleration. The [example](examples/mobile.py) checks forward travel, lateral travel, yaw, braking, lift travel and arm error in `results/mobile.json`. See [MuJoCo results](validation/README.md#dam_tron2a-mobile-manipulation). The Isaac Sim path uses a floating root and ground plane and still needs a live PhysX test.
+To drive while the official Arm plugin executes MoveJ, start a fresh guest for each run. On Apple Silicon, `USE_HVF=1 bash runtime/run_vm.sh` enables hardware acceleration.
+
+```bash
+# MuJoCo
+python -m examples.mobile
+
+# Isaac Sim 5.1 on Ubuntu
+"$ISAAC_PYTHON" -m examples.mobile --backend isaac
+```
+
+The [example](examples/mobile.py) checks forward travel, lateral travel, yaw, braking, lift travel and arm error. It records the final wheel speed and the highest absolute wheel speed sampled across all four wheels during the last 0.2 s of braking. The peak must stay below 0.1 rad/s. Compare `results/mobile.json` with the [MuJoCo and Isaac Sim results](validation/README.md#dam_tron2a-mobile-manipulation).
 
 ### Control from a benchmark
 

@@ -4,6 +4,8 @@ The official, checksum-verified V2.8.7 ARM64 plugin was exercised on December 20
 
 ## DAM_TRON2A mobile manipulation
 
+### MuJoCo on Apple Silicon
+
 A separate Apple Silicon run on December 20, 2026 used MuJoCo 3.3.7, QEMU 11.1.4 with HVF and the V2.8.7 Arm guest. The 43 DAM model files extracted from the firmware matched the [upstream XML and meshes](https://github.com/limxdynamics/tron2-robot-description/tree/6c01fc07eb0d004bc9c79a3466bb0542fbe0daf7/tron2a/DAM_TRON2A). The simulator controlled the nine lift, steering and drive motors. The guest controlled the arms.
 
 | Run | Measurement |
@@ -12,11 +14,33 @@ A separate Apple Silicon run on December 20, 2026 used MuJoCo 3.3.7, QEMU 11.1.4
 | [Arm suite](artifacts/dam-mujoco/motion-suite.json) | All ten Move, Servo and feedback checks passed with zero commanded base velocity. |
 | [8 N·m probe](artifacts/dam-mujoco/probe.json) | Left end-effector displacement peaked at 8.31 mm and recovered to 0.89 mm. Maximum settled arm joint error was 0.000154 rad. |
 
-Each recorded run used a fresh guest, ended with `LAB-END status=0` and reported zero MuJoCo warnings. Two earlier TCG runs of the mobile example on this Mac triggered the 250 ms stream timeout. The HVF runs kept the same timeout. DAM has not been tested in Isaac Sim. The Ubuntu results below apply to DACH.
+Each recorded run used a fresh guest, ended with `LAB-END status=0` and reported zero MuJoCo warnings. Two earlier TCG runs of the mobile example on this Mac triggered the 250 ms stream timeout. The HVF runs kept the same timeout. These results predate the 0.2 s braking check and include only the final wheel speed.
+
+### Isaac Sim on Ubuntu
+
+On December 20, 2026, the Ubuntu host ran DAM in Isaac Sim 5.1.0 with the V2.8.7 guest. The MJCF importer creates both a robot articulation and a separate `worldBody`. The adapter selects the robot under `/World/TRON2/base_Link`, keeps its floating base and checks all 25 motor names. The guest controls the 16 arm and head channels. The host controls the lift, steering and drive motors.
+
+| Run | Measurement |
+| --- | --- |
+| [Mobile example](artifacts/dam-isaac/mobile.json) | Forward 0.284 m, left 0.226 m, turn 0.455 rad. The torso lowered 0.120 m and the lift returned within 0.004 mm of zero. Peak wheel speed in the stop window was 0.00744 rad/s. Final maximum arm joint error was 0.000151 rad. |
+| [Arm suite](artifacts/dam-isaac/motion-suite.json) | All ten Move, Servo and feedback checks passed with zero commanded base velocity. |
+| [8 N·m probe](artifacts/dam-isaac/probe.json) | Left end-effector displacement peaked at 11.13 mm and recovered to a median of 0.76 mm. Maximum settled arm joint error was 0.000131 rad. |
+
+All three DAM runs and a fixed-base DACH probe ended with `LAB-END status=0` in separate guests. Recomputing the settled error from each probe's trace matched its reported value. The DAM probe observed 29.54 distinct commands per second. Isaac Sim's warning count is unavailable (`null`).
+
+An early run with the default ground and TGS reported 0.167 rad/s at the last sample after braking. DAM now uses CPU PhysX with PGS, four velocity iterations and a non-bouncing ground plane with static and dynamic friction set to 1.0. The [mobile example](../examples/mobile.py) checks all four wheel speeds at each control update during the final 0.2 s of braking. The maximum absolute speed must stay below 0.1 rad/s. DACH retains its fixed base and default solver settings.
+
+To reproduce the DAM checks after preparing both models, start a fresh guest with `bash runtime/run_vm.sh` before each command.
+
+```bash
+"$ISAAC_PYTHON" -m examples.mobile --backend isaac
+"$ISAAC_PYTHON" -m tron2_sim --model dam --backend isaac --probe --out results/dam-isaac-probe
+"$ISAAC_PYTHON" -m examples.motion_suite --model dam --backend isaac --out results/dam-isaac-motion.json
+```
 
 ## v0.2.0 Arm motion suite
 
-[Motion suite](../examples/motion_suite.py) runs ten checks consecutively against the original controller in each simulator. Both sessions ended with `LAB-END status=0`.
+The following v0.2.0 results cover the fixed-base DACH model. [Motion suite](../examples/motion_suite.py) runs ten checks consecutively against the original controller in each simulator. Both sessions ended with `LAB-END status=0`.
 
 | Check | Measured metric | MuJoCo | Isaac Sim | Result |
 | --- | --- | ---: | ---: | --- |

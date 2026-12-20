@@ -19,12 +19,16 @@ def run(plant, tick, viewer=None):
     base = plant.mobile
     wall_start = time.monotonic()
     sim_start = next_frame = plant.time
+    stopped_speeds = []
 
-    def advance(seconds):
+    def advance(seconds, *, check_stop=False):
         nonlocal next_frame
         end = plant.time + seconds
         while plant.time < end:
             tick()
+            # A single quiet sample can hide oscillation while braking.
+            if check_stop and plant.time >= end - 0.2:
+                stopped_speeds.append(base.state().wheel_speeds)
             if viewer and plant.time >= next_frame:
                 if not viewer.is_running():
                     raise SystemExit("Viewer closed")
@@ -47,7 +51,7 @@ def run(plant, tick, viewer=None):
     base.set_velocity(0, 0, 0.4)
     advance(1.5)
     base.set_velocity(0, 0, 0)
-    end = advance(1.0)
+    end = advance(1.0, check_stop=True)
 
     return {
         "forward_m": float(forward.chassis_pose[0] - start.chassis_pose[0]),
@@ -56,6 +60,7 @@ def run(plant, tick, viewer=None):
         "lowered_m": float(start.base_pose[2] - forward.base_pose[2]),
         "lift_return_m": end.lift,
         "stopped_max_wheel_rad_s": float(np.max(np.abs(end.wheel_speeds))),
+        "stop_window_peak_rad_s": float(np.max(np.abs(stopped_speeds))),
     }
 
 
@@ -114,7 +119,7 @@ def main():
         metrics["arm_error_rad"] = float(np.max(np.abs(plant.state().positions[:14] - goal[:14])))
         passed = (0.15 < metrics["forward_m"] < 0.40 and 0.10 < metrics["left_m"] < 0.35
                   and 0.25 < metrics["turn_rad"] < 0.85 and abs(metrics["lowered_m"] - 0.12) < 0.01
-                  and abs(metrics["lift_return_m"]) < 0.01 and metrics["stopped_max_wheel_rad_s"] < 0.1
+                  and abs(metrics["lift_return_m"]) < 0.01 and metrics["stop_window_peak_rad_s"] < 0.1
                   and metrics["arm_error_rad"] < 0.03)
         result = dict(model=plant.variant, engine=plant.engine, version=plant.version,
                       arm_controller="local PD" if args.offline else "V2.8.7",

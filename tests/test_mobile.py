@@ -4,15 +4,17 @@ from importlib.util import find_spec
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
 from xml.etree import ElementTree as ET
 
 import numpy as np
 
+from examples.mobile import run as run_mobile
 from tron2_sim import MobileClient, NAMES
 from tron2_sim.backends import MODEL_XML, create_plant, motor_order
-from tron2_sim.backends.isaac import IsaacPlant, robot_xml
+from tron2_sim.backends.isaac import IsaacPlant, robot_articulation, robot_xml
 from tron2_sim.mobile import MOBILE_NAMES, MobileBase
 from tron2_sim.mobile_service import mobile_service
 
@@ -117,6 +119,26 @@ class MobileTests(unittest.TestCase):
                 client.set_lift(5)
             client.set_velocity(0, 0, 0)
             np.testing.assert_allclose(self.step()[5:], 0)
+
+    def test_stop_check_captures_transient_before_final_sample(self):
+        plant = SimpleNamespace(mobile=self.mobile, time=0.0)
+
+        def tick():
+            plant.time = round(plant.time + 0.01, 2)
+            self.v[-1] = {6.5: 1.0, 6.7: -0.2}.get(plant.time, 0.0)
+
+        metrics = run_mobile(plant, tick)
+        self.assertEqual(metrics["stopped_max_wheel_rad_s"], 0.0)
+        self.assertEqual(metrics["stop_window_peak_rad_s"], 0.2)
+
+    def test_isaac_ignores_importer_world_articulation(self):
+        robot = "/World/TRON2/base_Link/base_Link"
+        world = "/World/TRON2/worldBody"
+        self.assertEqual(robot_articulation([world, robot]), robot)
+        self.assertEqual(robot_articulation([robot, world, "/World/other/base_Link/root"]), robot)
+        for invalid in ([world], [robot, "/World/TRON2/base_Link/other"]):
+            with self.assertRaises(RuntimeError):
+                robot_articulation(invalid)
 
     def test_isaac_derivative(self):
         with tempfile.TemporaryDirectory() as tmp:

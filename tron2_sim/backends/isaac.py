@@ -14,6 +14,15 @@ from ..mobile import MobileBase
 from ..protocol import NAMES
 
 
+def robot_articulation(paths):
+    """Select the imported robot, excluding the MJCF importer's worldBody root."""
+    base = "/World/TRON2/base_Link"
+    roots = [path for path in paths if path == base or path.startswith(base + "/")]
+    if len(roots) != 1:
+        raise RuntimeError(f"expected one robot articulation under {base}, found {roots}")
+    return roots[0]
+
+
 def robot_xml(original, output, *, mobile):
     tree = ET.parse(original)
     root = tree.getroot()
@@ -77,7 +86,12 @@ class IsaacPlant:
         stage = omni.usd.get_context().get_stage()
         stage.SetDefaultPrim(UsdGeom.Xform.Define(stage, "/World").GetPrim())
         if mobile:
-            self.world.scene.add_default_ground_plane()
+            # Use DAM's sliding friction on a non-bouncing floor. The default
+            # ground and TGS produced wheel-speed spikes on the parked chassis.
+            self.world.get_physics_context().set_solver_type("PGS")
+            self.world.scene.add_default_ground_plane(
+                static_friction=1.0, dynamic_friction=1.0, restitution=0.0,
+            )
         derivative = Path(self.temp.name) / "robot.xml"
         robot_xml(xml, derivative, mobile=mobile)
         ok, cfg = omni.kit.commands.execute("MJCFCreateImportConfig")
@@ -94,17 +108,16 @@ class IsaacPlant:
         )
         if not imported:
             raise RuntimeError("Isaac MJCF import failed")
-        roots = [str(p.GetPath()) for p in stage.Traverse()
-                 if p.HasAPI(UsdPhysics.ArticulationRootAPI)
-                 and (mobile or "/base_Link/" in str(p.GetPath()))]
-        if len(roots) != 1:
-            raise RuntimeError(f"expected one robot articulation, found {roots}")
-        self.robot = self.world.scene.add(SingleArticulation(prim_path=roots[0], name="tron2"))
+        root_path = robot_articulation(
+            str(p.GetPath()) for p in stage.Traverse() if p.HasAPI(UsdPhysics.ArticulationRootAPI)
+        )
+        self.robot = self.world.scene.add(SingleArticulation(prim_path=root_path, name="tron2"))
         self.world.reset()
         names = self.robot.dof_names
         if len(names) != len(order) or set(names) != set(order):
             raise RuntimeError(f"unexpected DOFs: {names}")
         if mobile:
+            self.robot.set_solver_velocity_iteration_count(4)
             base = root.find("worldbody/body[@name='base_Link']")
             self.robot.set_world_pose(position=np.fromstring(base.get("pos"), sep=" "))
         self.indices = np.array([names.index(name) for name in order], dtype=np.int32)
@@ -118,7 +131,7 @@ class IsaacPlant:
         self.robot.set_joint_positions(q, joint_indices=self.indices)
         self.robot.set_joint_velocities(self.qvel, joint_indices=self.indices)
         self.qpos = self.robot.get_joint_positions(joint_indices=self.indices).astype(float)
-        print("ISAAC_PLANT_READY", roots[0], names, flush=True)
+        print("ISAAC_PLANT_READY", root_path, names, flush=True)
 
     def state(self):
         n = len(NAMES)
