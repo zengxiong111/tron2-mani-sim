@@ -1,6 +1,10 @@
 # TRON2-Mani-Sim
 
-[简体中文](README.zh-CN.md) · [How it works](#how-the-controller-works) · [Ubuntu quick start](#ubuntu-quick-start) · [Benchmark API](#benchmark-api) · [Validation](validation/README.md)
+[![Supported TRON 2 firmware](validation/badges/firmware.svg)](runtime/manifest.json)
+[![MuJoCo on Ubuntu](validation/badges/mujoco.svg)](validation/upstream.json)
+[![Isaac Sim on Ubuntu](validation/badges/isaac.svg)](validation/upstream.json)
+
+[简体中文](README.zh-CN.md) · [How it works](#how-the-controller-works) · [Ubuntu quick start](#ubuntu-quick-start) · [Benchmark API](#benchmark-api) · [Weekly updates](#weekly-updates-and-ubuntu-tests) · [Validation](validation/README.md)
 
 A reusable simulation bridge for the **official LimX Dynamics TRON 2 V2.8.7 dual-arm controller**. The original ARM64 controller runs in a disposable QEMU guest while MuJoCo or Isaac Sim advances the robot dynamics on the host. Benchmark code can submit joint and Cartesian Move goals, stream Servo targets, and query measured state through the same Python interface regardless of the simulator.
 
@@ -11,7 +15,7 @@ The pinned source is LimX's [TRON 2 firmware release](https://www.limxdynamics.c
 | Component | Support |
 | --- | --- |
 | Controller | Official V2.8.7 ARM64 dual-arm plugin |
-| Simulator | MuJoCo 3.3.7; Isaac Sim 5.1.0 with CPU PhysX |
+| Simulator | MuJoCo and Isaac Sim with CPU PhysX ([tested versions](validation/upstream.json)) |
 | Joint order | Left arm 7, right arm 7, head pitch, head yaw |
 | Commands | MoveJ, MoveP, MoveL (including multi-waypoint blending), ServoJ, ServoP |
 | Arm groups | 0 = left, 1 = right, 2 = dual |
@@ -252,6 +256,18 @@ python -m tron2_sim --backend mujoco --port 28478 --control-port 28480 \
 ```
 
 The QEMU port forwards and SSH forwards are bound to loopback on their respective computers. A private overlay network such as ZeroTier can carry the SSH connection.
+
+## Weekly updates and Ubuntu tests
+
+The badges show the firmware and simulator versions from the **last published Ubuntu test run**. Click the firmware badge for the [pinned files and SHA-256 hashes](runtime/manifest.json). Either simulator badge opens the [test record](validation/upstream.json), including the UTC timestamp, upstream revisions and maximum settled joint error for each simulator.
+
+A private GitHub Actions workflow runs **every Monday at 00:23 UTC (08:23 Beijing time)**. The maintainer's computer can stay offline.
+
+1. **Check upstream.** A GitHub-hosted job compares the [firmware release](https://www.limxdynamics.com/zh/documents/920624900388032512), package metadata, [SDK guide](https://www.limxdynamics.com/zh/documents/847884267345285120) and four LimX repositories against the published record. It tracks the [arm controller](https://github.com/limxdynamics/tron2_manipulation_controller), [DACH_TRON2A model](https://github.com/limxdynamics/tron2-robot-description), [MuJoCo simulator](https://github.com/limxdynamics/tron2_mujoco_sim) and [low-level SDK](https://github.com/limxdynamics/limxsdk-lowlevel). If nothing changed, the run ends here. The official firmware package supplies the controller and model.
+2. **Test on Ubuntu.** A dedicated runner fetches the selected commit, verifies the firmware files and runs the offline tests. Each simulator gets two fresh QEMU guests, one for [10 motion and feedback checks](examples/motion_suite.py) and one for the [8 N·m elbow disturbance test](tron2_sim/validation.py). Both must produce passing metrics. An offline runner leaves the job queued.
+3. **Publish together.** Once both simulators pass, a GitHub-hosted job commits the test record, all three badges and any compatible firmware changes together. If `main` has advanced, a checksum fails or a test fails, the published version and badges stay unchanged. The next weekly check retries outstanding updates. Incompatible changes require review.
+
+Public pull requests run [offline CI](.github/workflows/ci.yml) on GitHub-hosted machines. Maintainers can also request a manual Ubuntu retest. Retesting unchanged inputs leaves the published record intact.
 
 ## Reproduction and limits
 

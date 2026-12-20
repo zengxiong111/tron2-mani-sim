@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="193" height="22" role="img" aria-label="Isaac Sim 5.1.0 on Ubuntu with V2.8.7 passed 10 checks and the 8 N·m probe on 2026-12-20 UTC">
+  <title>Isaac Sim 5.1.0 on Ubuntu with V2.8.7 passed 10 checks and the 8 N·m probe on 2026-12-20 UTC</title>
+  <clipPath id="shape"><rect width="193" height="22" rx="4"/></clipPath>
+  <g clip-path="url(#shape)">
+    <rect width="121" height="22" fill="#30363d"/>
+    <rect x="121" width="72" height="22" fill="#157347"/>
+  </g>
+  <path d="M130 11l3 3 6-7" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="white" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">
+    <text x="60.5" y="15">Isaac Sim 5.1.0</text>
+    <text x="163" y="15">passed</text>
+  </g>
+</svg>

@@ -1,6 +1,10 @@
 # TRON2-Mani-Sim
 
-[English](README.md) · [工作原理](#仿真控制器的工作原理) · [快速复现](#快速复现) · [Benchmark API](README.md#benchmark-api) · [实测结果](validation/README.md)
+[![适配的 TRON 2 固件](validation/badges/firmware.svg)](runtime/manifest.json)
+[![MuJoCo 在 Ubuntu 上的测试状态](validation/badges/mujoco.svg)](validation/upstream.json)
+[![Isaac Sim 在 Ubuntu 上的测试状态](validation/badges/isaac.svg)](validation/upstream.json)
+
+[English](README.md) · [工作原理](#仿真控制器的工作原理) · [快速复现](#快速复现) · [Benchmark API](README.md#benchmark-api) · [每周更新与实测](#每周更新与实测) · [实测结果](validation/README.md)
 
 TRON2-Mani-Sim 让 Benchmark 通过同一套 Python 接口在 MuJoCo 和 Isaac Sim 中控制 TRON 2 双臂。控制器来自逐际动力 [TRON 2 固件版本记录](https://www.limxdynamics.com/zh/documents/920624900388032512) 中 2026-12-14 发布的 **主控软件 V2.8.7**。原版 ARM64 双臂运控插件运行在隔离的 QEMU 虚拟机中，仿真器在宿主机上运行。
 
@@ -108,3 +112,15 @@ python -m examples.motion_suite --backend mujoco --out results/mujoco-motion.jso
 如果控制器和仿真器部署在两台物理机，请按照[双机模式](README.md#separate-controller-and-simulator-computers)转发电机端口和运控服务端口。
 
 测试范围为 DACH_TRON2A 双臂 MoveJ、MoveP、MoveL、ServoJ、ServoP 和闭环扰动响应。Isaac 使用固定基座、CPU PhysX，完整物理模型一致性和其他控制器子系统仍需进一步验证。运行日志、官方固件和虚拟机镜像保存在本机，适配层源码采用 Apache-2.0。
+
+## 每周更新与实测
+
+页首徽章显示**最近一次通过 Ubuntu 实测并发布的版本**。点击固件徽章可查看[文件清单和 SHA-256 校验值](runtime/manifest.json)。点击任一仿真器徽章可查看[实测记录](validation/upstream.json)，包括 UTC 时间、上游提交、仿真器版本和各自的稳态最大关节误差。
+
+私有 GitHub Actions 工作流计划在**每周一北京时间 08:23（UTC 00:23）**运行。维护者的电脑无需开机。
+
+1. **检查上游。** GitHub 托管任务将[官网固件版本](https://www.limxdynamics.com/zh/documents/920624900388032512)、安装包元数据、[SDK 指南](https://www.limxdynamics.com/zh/documents/847884267345285120)及逐际的[双臂控制器](https://github.com/limxdynamics/tron2_manipulation_controller)、[DACH_TRON2A 模型](https://github.com/limxdynamics/tron2-robot-description)、[MuJoCo 仿真器](https://github.com/limxdynamics/tron2_mujoco_sim)和[底层 SDK](https://github.com/limxdynamics/limxsdk-lowlevel)与上次发布记录比较。没有变化时流程到此结束。运控插件和模型始终取自官网主控软件包。
+2. **在 Ubuntu 上实测。** 专用 Runner 获取待测提交，校验固件文件并运行离线测试。MuJoCo 和 Isaac Sim 各启动两台独立的 QEMU 虚拟机，分别执行 [10 项动作与反馈检查](examples/motion_suite.py)和 [8 N·m 左肘扰动测试](tron2_sim/validation.py)。每项测试都必须生成完整的通过指标。测试机离线时，任务会排队等待。
+3. **同步发布。** 两种仿真器全部通过后，GitHub 托管任务将实测记录、三枚徽章和兼容的固件适配变更一起提交。如果测试期间 `main` 已更新、校验失败或测试未通过，公开版本和徽章保持不变。下周检查会重试尚未发布的更新，遇到不兼容的改动则需人工审查。
+
+公开仓库的拉取请求只在 GitHub 托管环境运行[离线 CI](.github/workflows/ci.yml)。维护者也可以手动触发 Ubuntu 复测。上游没有变化时，手动复测会保留原发布记录。
