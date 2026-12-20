@@ -1,0 +1,51 @@
+{
+  "firmware_sha256": "79da6d7ef144803e5cb2b62dc765e3eb10d970356d6f719b0ecf357c017f4ae4",
+  "sources": {
+    "firmware": {
+      "bytes": 1923387200,
+      "date": "2026-12-14",
+      "etag": "412DA5A97DA4FA6899E5D26FC6A59495-184",
+      "notes_sha256": "baab9a3eae96cff2119c3a6f48b8aa2c809e3b2af310194563c9c7c20473862b",
+      "url": "https://oss.limxdynamics.com/uploads/download/2026/12/14/robot-tron2-r-2.8.7.20261208101919.tar.gz",
+      "version": "2.8.7"
+    },
+    "github": {
+      "limxsdk-lowlevel": {
+        "commit": "077022c29ed1f3f861d7df5d95b9ccc9cce5994a",
+        "releases_sha256": "6b5faef99a25117abf677410bb3b49ecdf45ef124db51699d4864570514e7a08"
+      },
+      "tron2-robot-description": {
+        "commit": "50c051bed032748b6f20fa821f9bc8c069333e66",
+        "releases_sha256": "2770840a3ba51be22884a60b43a3b16421656536eafa2d6f809eb0f71b9e29e2"
+      },
+      "tron2_manipulation_controller": {
+        "commit": "469d7b0676576f9a9fb3e1989340c48ea77f734e",
+        "releases_sha256": "a683096011db3975a1e401e33b0047d1f2677a11efe85ef12806f016ae039795"
+      },
+      "tron2_mujoco_sim": {
+        "commit": "1eb163c36adbb4960a436f79719d5bd1b2b74302",
+        "releases_sha256": "a683096011db3975a1e401e33b0047d1f2677a11efe85ef12806f016ae039795"
+      }
+    },
+    "sdk": {
+      "arm_sha256": "0a06e93ce4d7af3ed0b9deb5444bae9e0ebb673a535dd49441e80bc74c6d7a72",
+      "date": "2026-12-14"
+    }
+  },
+  "tested_base": "7edcbe672e906a745eb73eeb1236f63a3d7a579a",
+  "ubuntu": {
+    "isaac": {
+      "disturbance_passed": true,
+      "engine_version": "5.1.0",
+      "settled_max_error_rad": 9.149312973022461e-06,
+      "tests_passed": 10
+    },
+    "mujoco": {
+      "disturbance_passed": true,
+      "engine_version": "3.3.7",
+      "settled_max_error_rad": 5.76307887667763e-06,
+      "tests_passed": 10
+    }
+  },
+  "verified_utc": "2026-12-20T07:07:09+00:00"
+}
