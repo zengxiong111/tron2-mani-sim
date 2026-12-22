@@ -1,0 +1,98 @@
+{
+  "host": "Darwin arm64",
+  "kernel": "25.6.0",
+  "cpu": "Apple M1",
+  "cpu_count": 8,
+  "load_avg": [
+    5.03466796875,
+    4.34228515625,
+    4.27001953125
+  ],
+  "affinity": null,
+  "total_ram_mib": 16384.0,
+  "free_ram_mib": 3229.421875,
+  "gpus": {},
+  "cuda": "",
+  "thread_settings": {
+    "OMP_NUM_THREADS": null,
+    "OPENBLAS_NUM_THREADS": null,
+    "MKL_NUM_THREADS": null,
+    "TRON2_ISAAC_THREADS": "4"
+  },
+  "firmware": "V2.8.7",
+  "physics_dt": 0.001,
+  "guest_vcpus": 2,
+  "guest_memory_mib": 1200,
+  "guest_lifetime_s": 1800,
+  "qemu": "QEMU emulator version 11.1.4",
+  "python": "3.12.14",
+  "packages": {
+    "numpy": "2.5.5",
+    "mujoco": "3.3.7",
+    "isaacsim": null
+  },
+  "git_sha": "5e8439088997fc7ea578f8f0d330410d326a2f01",
+  "dirty": true,
+  "acceleration": "hvf",
+  "run_id": "20261222T065917.566777Z",
+  "matrix": "agent_wait",
+  "plan": [
+    {
+      "run_id": "20261222T065917.566777Z",
+      "batch_id": "b0000",
+      "workers": 1,
+      "repeat": 0,
+      "warmup": 0,
+      "backend": "mujoco",
+      "model": "DACH_TRON2A",
+      "workload": "agent_wait",
+      "clock": "sim",
+      "reuse": true,
+      "delay_ms": 0,
+      "render": true,
+      "gpu_ids": [],
+      "gpu_assignment": [],
+      "episodes": 10
+    }
+  ],
+  "options": {
+    "backend": "mujoco",
+    "matrix": "agent_wait",
+    "workers": [
+      1
+    ],
+    "gpu_ids": [
+      0
+    ],
+    "warmup": 0,
+    "episodes_per_worker": 10,
+    "repeats": 1,
+    "duration_s": 7200,
+    "timeout_s": 60,
+    "kit_startup": "serial",
+    "startup_timeout_s": 600,
+    "shutdown_timeout_s": 30,
+    "min_remaining_s": 120,
+    "ram_per_worker_mib": 1500,
+    "vram_per_worker_mib": 2048,
+    "seed": 42,
+    "keep_traces": false,
+    "render": true,
+    "inline_render": false,
+    "out": "results/parallel/hvf-async-waits"
+  },
+  "command": [
+    "examples/parallel_benchmark.py",
+    "--backend",
+    "mujoco",
+    "--matrix",
+    "agent_wait",
+    "--workers",
+    "1",
+    "--render",
+    "--episodes-per-worker",
+    "10",
+    "--out",
+    "results/parallel/hvf-async-waits"
+  ]
+}

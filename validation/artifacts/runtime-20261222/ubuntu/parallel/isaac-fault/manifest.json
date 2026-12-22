@@ -1,0 +1,125 @@
+{
+  "host": "Ubuntu 24.04.5 LTS x86_64",
+  "kernel": "7.0.0-44-generic",
+  "cpu": "Intel(R) Core(TM) i5-14600KF",
+  "cpu_count": 20,
+  "load_avg": [
+    7.5185546875,
+    7.40478515625,
+    5.46484375
+  ],
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "total_ram_mib": 47997.484375,
+  "free_ram_mib": 31375.53515625,
+  "gpus": {
+    "0": {
+      "name": "NVIDIA GeForce RTX 5080",
+      "driver": "580.196.07",
+      "free": 9062,
+      "used": 6771,
+      "util": 25
+    }
+  },
+  "cuda": "",
+  "firmware": "V2.8.7",
+  "physics_dt": 0.001,
+  "guest_vcpus": 2,
+  "guest_memory_mib": 1200,
+  "guest_lifetime_s": 1800,
+  "qemu": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)",
+  "python": "3.11.15",
+  "packages": {
+    "numpy": "1.26.0",
+    "mujoco": "3.14.0",
+    "isaacsim": "5.1.0.0"
+  },
+  "git_sha": "",
+  "dirty": false,
+  "acceleration": "tcg",
+  "run_id": "20261222T060943.285069Z",
+  "matrix": "fault",
+  "plan": [
+    {
+      "run_id": "20261222T060943.285069Z",
+      "batch_id": "b0000",
+      "workers": 2,
+      "repeat": 0,
+      "warmup": 0,
+      "backend": "isaac",
+      "model": "DACH_TRON2A",
+      "workload": "fault",
+      "clock": "sim",
+      "reuse": true,
+      "delay_ms": 0,
+      "render": false,
+      "gpu_ids": [
+        0
+      ],
+      "gpu_assignment": [
+        0,
+        0
+      ],
+      "episodes": 2
+    }
+  ],
+  "options": {
+    "backend": "isaac",
+    "matrix": "fault",
+    "workers": [
+      2
+    ],
+    "gpu_ids": [
+      0
+    ],
+    "warmup": 0,
+    "episodes_per_worker": null,
+    "repeats": 1,
+    "duration_s": 7200,
+    "timeout_s": 60,
+    "startup_timeout_s": 120.0,
+    "shutdown_timeout_s": 30,
+    "min_remaining_s": 120,
+    "ram_per_worker_mib": 6000,
+    "vram_per_worker_mib": 2048,
+    "seed": 42,
+    "keep_traces": false,
+    "render": false,
+    "out": "results/parallel/isaac-fault"
+  },
+  "command": [
+    "examples/parallel_benchmark.py",
+    "--backend",
+    "isaac",
+    "--matrix",
+    "fault",
+    "--workers",
+    "2",
+    "--gpu-ids",
+    "0",
+    "--out",
+    "results/parallel/isaac-fault",
+    "--startup-timeout-s",
+    "120"
+  ]
+}

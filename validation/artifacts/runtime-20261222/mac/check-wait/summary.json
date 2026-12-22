@@ -1,0 +1,11 @@
+{
+  "engine": "MuJoCo",
+  "version": "3.3.7",
+  "firmware": "2.8.7",
+  "model": "DACH_TRON2A",
+  "planned": 18,
+  "attempted": 18,
+  "passed": 18,
+  "failed": 0,
+  "skipped": 0
+}

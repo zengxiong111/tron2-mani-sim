@@ -14,7 +14,7 @@ def episode(sock):
         (Path("/tmp") / marker).unlink(missing_ok=True)
     fd = sock.fileno()
     session = os.urandom(16).hex()
-    print("LAB starting episode", session)
+    print("LAB starting episode")
     # The socket is already connected. Only the new gateway can receive motor
     # frames. The parent doesn't accept another episode until teardown finishes.
     proc = subprocess.Popen(

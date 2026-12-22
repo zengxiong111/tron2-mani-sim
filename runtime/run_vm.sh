@@ -38,6 +38,10 @@ fi
     -device virtio-net-device,netdev=v -device virtio-rng-device > "$out/arm.log" 2>&1 &
 vm=$!
 on_exit() {
+    if [[ -n "${owner_watch:-}" ]]; then
+        kill "$owner_watch" 2>/dev/null || true
+        wait "$owner_watch" 2>/dev/null || true
+    fi
     if [[ -n "${vm:-}" ]]; then
         kill "$vm" 2>/dev/null || true
         wait "$vm" 2>/dev/null || true
@@ -46,6 +50,14 @@ on_exit() {
 }
 trap on_exit EXIT
 trap 'exit 143' TERM
+if [[ "${HIL_WATCH_OWNER:-0}" == 1 ]]; then
+    # The pool owns the sole write end. EOF also arrives when a Kit worker
+    # is killed before its Python cleanup can close this isolated guest.
+    exec 9<&0
+    (IFS= read -r _ <&9 || kill -TERM "$$" 2>/dev/null || true) &
+    owner_watch=$!
+    exec 9<&-
+fi
 until grep -q 'LAB awaiting simulation' "$out/arm.log"; do
     kill -0 "$vm" 2>/dev/null || { echo 'VM startup failed'; exit 1; }
     sleep 0.2

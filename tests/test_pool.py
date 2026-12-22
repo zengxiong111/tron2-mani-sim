@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 import os
+from pathlib import Path
 import socket
 import threading
 import time
@@ -12,7 +13,7 @@ from unittest.mock import MagicMock, Mock, patch
 
 import numpy as np
 
-from tron2_sim import ControllerClient, MotorBridge, SimulationLoop, VMPool
+from tron2_sim import ControllerClient, EESample, JointState, MotorBridge, SimulationLoop, VMPool
 from tron2_sim import motion, protocol
 from tron2_sim.pool import _VM
 from tron2_sim.runner import _trajectory
@@ -119,8 +120,8 @@ class PoolTests(unittest.TestCase):
 
     def test_lease_reset_and_recovery(self):
         plant = Mock()
-        plant.state.return_value.positions = np.zeros(16)
-        feedback = SimpleNamespace(receive_count=16, pose_count=4, command=SimpleNamespace(positions=np.zeros(16)))
+        plant.state.return_value = JointState(*[np.zeros(16) for _ in range(4)])
+        feedback = SimpleNamespace(receive_count=16, pose_count=4, reply_ms=0., command=SimpleNamespace(positions=np.zeros(16)))
         bridges = [Mock(session=str(i)) for i in range(4)]
         for bridge in bridges:
             bridge.exchange.return_value = feedback
@@ -129,6 +130,8 @@ class PoolTests(unittest.TestCase):
               patch.object(_VM, "abort") as abort, patch.object(_VM, "port", 1234, create=True),
               patch.object(_VM, "control_port", 1235, create=True),
               patch("tron2_sim.pool.MotorBridge", side_effect=bridges),
+              patch.object(ControllerClient, "get_ee_sample", return_value=EESample(
+                  4, time.monotonic_ns(), ((0, 0, 0, 1, 0, 0, 0),) * 2)),
               patch.object(ControllerClient, "status", return_value=dict(ready=True, servo_ready=True))):
             with VMPool(1) as pool:
                 with pool.acquire(plant) as env:
@@ -163,6 +166,18 @@ class PoolTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "boot"), VMPool(2):
                 pass
             self.assertEqual(stop.call_count, 2)
+
+    @unittest.skipUnless(os.getenv("TRON2_LIVE") == "1", "requires a prepared Arm guest")
+    def test_guest_exits_on_lost_owner_pipe(self):
+        vm = _VM(Path("runtime").resolve(), True, 60)
+        self.addCleanup(vm.abort)
+        vm.start()
+        vm.process.stdin.close()
+        self.assertEqual(vm.process.wait(timeout=8), 143)
+        for port in (vm.port, vm.control_port):
+            with socket.socket() as probe:
+                probe.settimeout(.25)
+                self.assertNotEqual(probe.connect_ex(("127.0.0.1", port)), 0)
 
     @unittest.skipUnless(os.getenv("TRON2_LIVE") == "1", "requires a prepared Arm guest and MuJoCo")
     def test_interrupt_move_and_reacquire_live(self):
