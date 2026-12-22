@@ -76,7 +76,7 @@ If a load pushes the elbow away from a fixed target, the position and velocity e
 
 **Account for the different clocks.** The plugin and the host exchange loop both target 300 Hz. The loop advances at most 12 physics steps per exchange, so simulation time can lag wall time. During the v0.2.0 disturbance probes the host observed distinct motor commands at 98.82 Hz in MuJoCo and 37.59 Hz in Isaac Sim. The separate Servo tests published targets at about 40 Hz.
 
-Once streaming, the bridge raises an error if a motor reply takes over 250 ms or the command receive counter stops advancing for over 250 ms. Each guest serves one motor connection and exits on disconnect. Use separate guests and port pairs for parallel environments.
+Once streaming, the bridge raises an error if a motor reply takes over 250 ms or the command receive counter stops advancing for over 250 ms. Each guest serves one motor connection at a time and exits on disconnect by default. The [VM pool](#simulation-time-servo-and-vm-pool) reuses guests and assigns each worker a separate pair of loopback ports.
 
 ### Seeing the feedback loop in a disturbance test
 
@@ -129,7 +129,7 @@ ISAAC_PYTHON=/path/to/isaac/python
 "$ISAAC_PYTHON" -m tron2_sim --backend isaac --probe --out results/isaac-probe
 ```
 
-Omit `--probe` for MoveJ-only validation. Each run writes `trace.csv` and `metrics.json`. The guest writes `runtime/results/session-*/arm.log`; success requires both `pass_functional: true` and `LAB-END status=0`. The probe additionally requires `perturbation_test.passed: true`. A guest serves one motor stream and exits after disconnect. Start a new guest for each independent episode.
+Omit `--probe` for MoveJ-only validation. Each run writes `trace.csv` and `metrics.json`. The guest writes `runtime/results/session-*/arm.log`; success requires both `pass_functional: true` and `LAB-END status=0`. The probe additionally requires `perturbation_test.passed: true`. Start a new guest for each standalone run.
 
 For an external benchmark, use `--serve` to keep a built-in plant running for the guest session. To run the live regression for all five motion interfaces, start a fresh guest for each backend.
 
@@ -242,9 +242,37 @@ controller.move_l(left, duration=1.0, target_group=0)
 
 To construct multiple MoveL waypoints, use `tron2_sim.motion.cartesian_waypoint` with exactly one positive timing field (`execution_duration`, `execution_speed`, or `execution_acc`), and the desired `blending_radius`. A single waypoint can also be requested with `move_l(left, target_group=0, speed=0.04)` or `move_l(left, target_group=0, acceleration=0.2)`. See [the motion suite](examples/motion_suite.py).
 
+### Simulation-time Servo and VM pool
+
+Run from the repository root after preparing the model and guest. For an older image, move `runtime/build/guest` to a backup directory and rebuild with `python runtime/prepare.py --part arm --firmware <archive>`. The pool starts QEMU itself. It inherits `USE_HVF=1` on Apple Silicon or `USE_KVM=1` on ARM64 Linux.
+
+```python
+from tron2_sim import VMPool
+from tron2_sim.backends import create_plant
+
+plant = create_plant("mujoco", model="dach")
+try:
+    with VMPool(size=1) as pool, pool.acquire(plant) as env:
+        for i in range(3):
+            state = env.reset() if i else plant.state()
+            start = state.positions[:14].copy()
+            goal = start.copy()
+            goal[3] -= 0.08
+            stats = env.run_servo("servo_j", start, goal, duration=2.0, hold=0.5)
+            print(stats, plant.state().positions[3])
+finally:
+    plant.close()
+```
+
+**Timing.** `env.run_servo` drives the physics loop on the calling thread. A separate thread publishes at a wall-clock cadence (`rate=40` Hz by default). Ramp and hold duration follow completed simulation steps. Slow physics increases elapsed wall time. The wall timeout defaults to 60 seconds. ServoJ interpolates joint angles linearly. ServoP uses linear positions and shortest-arc quaternion SLERP. Flatten two poses to 14 values. Use `clock="wall"` or `python -m examples.motion_suite --backend mujoco --servo-clock wall` for comparison. Standalone loops can call `loop.run_servo(controller, ...)` directly. Move planning and the internal Arm update clock remain under firmware control.
+
+**Isolation.** Acquisition starts a fresh episode. Each `env.reset()` disconnects the motor stream, replaces the guest MROS agent, official controller and gateway, and resets the caller's plant including mobile commands. The bridge holds physics at time zero until it receives fresh commands and FK, confirms Servo readiness and checks the initial reference. The return value is the initial `JointState`. Use the new `env.controller` and `env.loop` after each reset. The pooled gateway rejects expired sessions. Calling `plant.reset()` alone resets only the physics side.
+
+**Concurrency.** Each worker needs a separate plant and an exclusive `with pool.acquire(plant, timeout=60) as env` lease. Finish all leases before closing the pool. While connected, keep calling `env.loop.tick()` and issue blocking Move requests in another thread. Idle guests need no feedback. The launcher's `HIL_VM_TIMEOUT` applies to the entire guest lifetime (default 1800 s). Set it appropriately for longer runs. The parallel example uses separate MuJoCo plants. Drive Isaac Sim on its own simulation thread. See the [live benchmark](examples/pool_benchmark.py) and [measurements](validation/README.md#simulation-time-servo-and-vm-pool).
+
 ### Servo streaming
 
-Use a persistent control connection for streaming. Wait until the prior Move has completed using measured state; Move has priority over Servo in the original plugin.
+For a separate external client, this low-level example uses wall time. Use a persistent connection and confirm completion of any prior Move from measured state. Move has priority over Servo in the original plugin.
 
 ```python
 import time

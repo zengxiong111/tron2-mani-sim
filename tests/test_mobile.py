@@ -106,6 +106,15 @@ class MobileTests(unittest.TestCase):
         np.testing.assert_allclose(state.chassis_pose[:3], [1, 1.8, 0.2])
         self.assertAlmostEqual(state.yaw, np.pi / 2)
 
+    def test_reset_clears_mobile_targets_and_integrator(self):
+        initial = self.step()
+        self.mobile.set_lift(0.15)
+        self.mobile.set_velocity(0.2, 0.1, -0.1)
+        for _ in range(10):
+            self.step()
+        self.mobile.reset()
+        np.testing.assert_array_equal(self.step(), initial)
+
     def test_mobile_service(self):
         with mobile_service(self.mobile, 0) as server:
             client = MobileClient(port=server.server_address[1])
@@ -174,6 +183,15 @@ class MobileTests(unittest.TestCase):
         np.testing.assert_array_equal(v, np.arange(16))
         np.testing.assert_array_equal(acc, v / plant.dt)
         np.testing.assert_array_equal(effort, np.ones(16))
+        plant._initial_xyz = np.array([0., 0., 1.])
+        plant.reset()
+        plant.world.reset.assert_called_once()
+        plant.robot.set_linear_velocity.assert_called_once()
+        plant.robot.set_angular_velocity.assert_called_once()
+        np.testing.assert_array_equal(plant.robot.set_joint_efforts.call_args.args[0], np.zeros(25))
+        self.assertEqual(plant.time, 0)
+        for array in plant.state().arrays()[1:]:
+            np.testing.assert_array_equal(array, np.zeros(16))
 
     def test_mobile_manifest(self):
         files = json.loads(Path("runtime/manifest.json").read_text())["mobile_model"]
@@ -204,3 +222,10 @@ class MobileTests(unittest.TestCase):
         np.testing.assert_allclose(state.chassis_pose[:3], plant.data.body("chassis_Link").xpos, atol=1e-6)
         self.assertEqual(plant.state().arrays()[0].shape, (16,))
         self.assertEqual(plant.warning_count, 0)
+        plant.data.qfrc_applied[:] = 3
+        plant.reset()
+        self.assertEqual(plant.time, 0)
+        np.testing.assert_array_equal(plant.data.qfrc_applied, 0)
+        np.testing.assert_array_equal(plant.data.qvel, 0)
+        np.testing.assert_array_equal(plant.mobile.state().chassis_pose, start.chassis_pose)
+        np.testing.assert_array_equal(plant.state().positions[[3, 10]], [-0.065, -0.05])

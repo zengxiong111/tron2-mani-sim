@@ -116,13 +116,28 @@ class IsaacPlant:
         names = self.robot.dof_names
         if len(names) != len(order) or set(names) != set(order):
             raise RuntimeError(f"unexpected DOFs: {names}")
-        if mobile:
-            self.robot.set_solver_velocity_iteration_count(4)
-            base = root.find("worldbody/body[@name='base_Link']")
-            self.robot.set_world_pose(position=np.fromstring(base.get("pos"), sep=" "))
         self.indices = np.array([names.index(name) for name in order], dtype=np.int32)
-        q = np.zeros(len(order))
+        if mobile:
+            base = root.find("worldbody/body[@name='base_Link']")
+            self._initial_xyz = np.fromstring(base.get("pos"), sep=" ")
+        self._initialize_state()
+        print("ISAAC_PLANT_READY", root_path, names, flush=True)
+
+    def reset(self):
+        """Reset the existing World without importing another stage or starting Kit again."""
+        self.world.reset()
+        self._initialize_state()
+
+    def _initialize_state(self):
+        if self.mobile is not None:
+            self.mobile.reset()
+            self.robot.set_solver_velocity_iteration_count(4)
+            self.robot.set_world_pose(position=self._initial_xyz, orientation=np.array([1., 0., 0., 0.]))
+            self.robot.set_linear_velocity(np.zeros(3))
+            self.robot.set_angular_velocity(np.zeros(3))
+        q = np.zeros(len(self.indices))
         self.robot.get_articulation_controller().set_gains(kps=q.copy(), kds=q.copy())
+        self.robot.set_joint_efforts(q.copy(), joint_indices=self.indices)
         q[[3, 10]] = [-0.065, -0.050]
         self.qvel = np.zeros_like(q)
         self.qacc = np.zeros_like(q)
@@ -131,7 +146,6 @@ class IsaacPlant:
         self.robot.set_joint_positions(q, joint_indices=self.indices)
         self.robot.set_joint_velocities(self.qvel, joint_indices=self.indices)
         self.qpos = self.robot.get_joint_positions(joint_indices=self.indices).astype(float)
-        print("ISAAC_PLANT_READY", root_path, names, flush=True)
 
     def state(self):
         n = len(NAMES)

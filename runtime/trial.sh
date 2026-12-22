@@ -5,9 +5,9 @@ set -eu
 cd /test
 cat mini.yaml
 mrosagent >/tmp/a 2>&1 &
-sleep 1
+if [ -n "${HIL_SESSION:-}" ]; then sleep 0.1; else sleep 1; fi
 controllerloader -f /test/mini.yaml >/tmp/c 2>&1 &
-sleep 1
+if [ -z "${HIL_SESSION:-}" ]; then sleep 1; fi
 python3 -u gateway.py &
 gw=$!
 wait_for() {

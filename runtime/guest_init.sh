@@ -21,7 +21,11 @@ export MROS_LOG_SCREEN=1
 ulimit -c 0
 cd /test
 echo ARM-LAB-READY; uname -m; ip link
-sh /test/trial.sh
+if grep -qw 'hil_pool=1' /proc/cmdline; then
+    python3 -u /test/pool_server.py
+else
+    sh /test/trial.sh
+fi
 status=$?
 echo LAB-END status=$status
 poweroff -f

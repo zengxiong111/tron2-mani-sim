@@ -1,6 +1,7 @@
 """Arm motion and measured state service for the disposable ARM64 guest."""
 
 import json
+import os
 from pathlib import Path
 import socketserver
 import subprocess
@@ -98,10 +99,13 @@ class ControlServer(socketserver.ThreadingTCPServer):
         require_sandbox()
         self.limits = joint_limits()
         self.bus = bus
+        self.session = os.environ.get("HIL_SESSION")
         self.move_lock = threading.Lock()
         super().__init__(("0.0.0.0", CONTROL_PORT), RequestHandler)
 
     def dispatch(self, request):
+        if request.get("session") != self.session:
+            raise RuntimeError("wrong or expired simulation session")
         operation = request.get("op")
         if operation == "status":
             return {

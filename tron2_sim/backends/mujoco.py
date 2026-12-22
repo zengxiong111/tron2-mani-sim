@@ -19,7 +19,7 @@ class MuJoCoPlant:
 
     def __init__(self, xml, *, model=None):
         self.model = m = mj.MjModel.from_xml_path(str(Path(xml).resolve()))
-        self.data = d = mj.MjData(m)
+        self.data = mj.MjData(m)
         if abs(m.opt.timestep - self.dt) > 1e-10:
             raise ValueError("expected a 1 ms physics step")
         by_joint = {
@@ -48,8 +48,15 @@ class MuJoCoPlant:
             self.root_qi = m.jnt_qposadr[root.jntadr[0]]
             self.mobile = MobileBase(ET.parse(xml).getroot(), m.actuator_ctrlrange[self.mobile_act],
                                      self._mobile_state)
-        d.qpos[self.qi[[3, 10]]] = [-0.065, -0.050]
-        mj.mj_forward(m, d)
+        self.reset()
+
+    def reset(self):
+        """Restore the initial MJCF state, clearing contacts, time and applied forces."""
+        mj.mj_resetData(self.model, self.data)
+        if self.mobile is not None:
+            self.mobile.reset()
+        self.data.qpos[self.qi[[3, 10]]] = [-0.065, -0.050]
+        mj.mj_forward(self.model, self.data)
 
     def _mobile_state(self):
         d = self.data

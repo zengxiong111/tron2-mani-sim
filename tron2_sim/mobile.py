@@ -56,6 +56,10 @@ class MobileBase:
                              for c in CORNERS])
         wheel = chassis.find(".//body[@name='wheel_L_F_Link']/geom[@type='cylinder']")
         self._radius = float(wheel.get("size").split()[0])
+        self.reset()
+
+    def reset(self):
+        """Clear all retained wheel, lift and steering commands between episodes."""
         self._lift_target = self._lift_ref = 0.0
         self._steering_ref = np.zeros(4)
         self._drive_integral = np.zeros(4)

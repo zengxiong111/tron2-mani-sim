@@ -1,6 +1,7 @@
 """ARM64 guest only. One private TCP stream. No real motor topics or device APIs."""
 
 import math
+import os
 import socket
 import threading
 from pathlib import Path
@@ -16,13 +17,15 @@ def main():
     control_thread = threading.Thread(target=control.serve_forever, daemon=True)
     control_thread.start()
     try:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:
-            server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            server.bind(("0.0.0.0", PORT))
-            server.listen(1)
-            server.settimeout(155)
-            print("LAB awaiting simulation")
-            sock, source = server.accept()
+        if control.session:
+            sock = socket.socket(fileno=int(os.environ["HIL_SOCKET"]))
+            source = sock.getpeername()
+            sock.sendall(b"RDY1" + bytes.fromhex(control.session))
+        else:
+            with socket.create_server(("0.0.0.0", PORT), backlog=1) as server:
+                server.settimeout(155)
+                print("LAB awaiting simulation")
+                sock, source = server.accept()
         with sock:
             sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             sock.settimeout(1)
@@ -65,6 +68,10 @@ def main():
                     Path("/tmp/hil-active").touch()
     except (EOFError, ConnectionError, TimeoutError) as e:
         print("LAB stream ended:", e)
+        if control.session:
+            # The supervisor tears down the whole MROS domain together.
+            # Do not wait for outstanding service threads or MROS shutdown.
+            os._exit(0 if isinstance(e, EOFError) else 1)
     finally:
         control.shutdown()
         control.server_close()

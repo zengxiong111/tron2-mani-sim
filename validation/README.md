@@ -2,6 +2,41 @@
 
 The official, checksum-verified V2.8.7 ARM64 plugin was exercised on December 20, 2026 in QEMU 8.2.2 TCG. The Ubuntu host was 24.04.5 LTS (x86-64); the Isaac host had an RTX 5080 and driver 580.196.07. Isaac Sim 5.1.0 used CPU PhysX. The split run used a separate arm64 macOS computer running MuJoCo 3.3.7, connecting to the Ubuntu guest through an SSH tunnel over ZeroTier.
 
+## Simulation-time Servo and VM pool
+
+The December 22, 2026 [pool benchmark](../examples/pool_benchmark.py) used the official V2.8.7 plugin, DACH_TRON2A, MuJoCo 3.3.7 and QEMU 11.1.4 with HVF on Apple Silicon. See the [36 individual measurements](artifacts/pool-mujoco/metrics.json). All 16 guests exited with `LAB-END status=0`. The pooled guests completed 24 separate controller sessions. A separate [standalone motion suite](artifacts/pool-mujoco/motion-suite.json) passed all ten checks with simulation-time ServoJ and ServoP interpolation and zero MuJoCo warnings.
+
+### Timing under delayed physics
+
+One pooled guest ran three trials per condition in rotating order. Each trial started with a fresh controller process, a 0.3 s simulated hold, a 2 s dual-arm ServoJ ramp and a 0.5 s hold at about 40 Hz wall-clock publication. The left elbow target changed by −0.08 rad. The measurement is the first sampled simulation time at which the actual left elbow had moved 0.04 rad. The delayed condition slept an extra 20 ms per motor exchange, producing a median real-time factor of about 0.45.
+
+| Interpolation clock | Baseline median | Delayed median | Shift |
+| --- | ---: | ---: | ---: |
+| Wall | 1.159 s | 0.579 s | −580 ms |
+| Simulation | 1.162 s | 1.119 s | −43 ms |
+
+The absolute shift fell by 92.6%. Under delay the ramp and hold took 5.53 s of wall time with simulation interpolation, compared with 2.53 s using wall interpolation. This test measures sensitivity to workload. The Arm filtering delay remains, and no grasp, handover, Move timing or Isaac Sim throughput was measured here.
+
+### End-to-end throughput
+
+Each batch ran six episodes without the injected delay. Timing includes QEMU startup, controller activation, physics, resets and final shutdown. Both variants reused preloaded MuJoCo plants. The baseline uses a disposable guest and wall interpolation. The pool uses simulation interpolation and launches the loader and gateway with overlapping startup inside a resident guest. A new process group handles every episode.
+
+| Workers | Lifecycle | VM boots | Batch time | Episodes/min |
+| ---: | --- | ---: | ---: | ---: |
+| 1 | Fresh | 6 | 58.12 s | 6.19 |
+| 1 | Pooled | 1 | 33.26 s | 10.82 |
+| 2 | Fresh | 6 | 33.39 s | 10.78 |
+| 2 | Pooled | 2 | 17.23 s | 20.89 |
+
+Pooled controller setup took a median 2.61 s in both batches, excluding pool boot. Across all 36 episodes the largest initial reference error was below 3 × 10⁻⁹ rad, the largest 14-joint deviation at the end of the initial hold was below 3 × 10⁻⁶ rad and the largest final error was 0.00118 rad. Each throughput result covers one short batch on this host. The relative saving depends on episode duration and host load.
+
+After [preparing the new guest](../README.md#simulation-time-servo-and-vm-pool), run these commands on Apple Silicon. The benchmark saves all timing CSV traces and the combined JSON report. The live test interrupts a MoveJ, rejects a stale client and reacquires the same guest.
+
+```bash
+USE_HVF=1 python -m examples.pool_benchmark --out results/pool-benchmark
+USE_HVF=1 TRON2_LIVE=1 python -m unittest discover -s tests -v
+```
+
 ## DAM_TRON2A mobile manipulation
 
 ### MuJoCo on Apple Silicon

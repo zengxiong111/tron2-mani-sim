@@ -20,10 +20,11 @@ def angular_error(actual, target):
 
 
 class MotionSuite:
-    def __init__(self, loop, controller, executor):
+    def __init__(self, loop, controller, executor, clock="sim"):
         self.loop = loop
         self.controller = controller
         self.executor = executor
+        self.clock = clock
 
     @property
     def q(self):
@@ -102,23 +103,8 @@ class MotionSuite:
         raise TimeoutError("Cartesian Move did not settle")
 
     def stream(self, operation, start, target, group, ramp=2.0, hold=2.0, rate=40):
-        def publish():
-            sent = 0
-            t0 = time.monotonic()
-            with self.controller.servo_stream() as stream:
-                method = getattr(stream, operation)
-                while time.monotonic() - t0 < ramp + hold:
-                    alpha = min(1.0, (time.monotonic() - t0) / ramp)
-                    values = start + alpha * (target - start)
-                    if not method(values, target_group=group):
-                        raise RuntimeError("servo frame was not published")
-                    sent += 1
-                    time.sleep(max(0.0, t0 + sent / rate - time.monotonic()))
-            return {"frames": sent, "wall_s": time.monotonic() - t0}
-        pending = self.executor.submit(publish)
-        while not pending.done():
-            self.loop.tick()
-        return pending.result()
+        return self.loop.run_servo(self.controller, operation, start, target, group,
+                                   duration=ramp, hold=hold, rate=rate, clock=self.clock)
 
     def coast(self, wall_seconds):
         deadline = time.monotonic() + wall_seconds
@@ -129,6 +115,7 @@ class MotionSuite:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", choices=("mujoco", "isaac"), required=True)
+    parser.add_argument("--servo-clock", choices=("sim", "wall"), default="sim")
     add_model_arguments(parser)
     add_connection_arguments(parser)
     parser.add_argument("--out", type=Path, default=Path("results/motion-suite.json"))
@@ -145,7 +132,7 @@ def main():
 
     try:
         with MotorBridge(args.host, args.port) as bridge, ThreadPoolExecutor(max_workers=1) as executor:
-            suite = MotionSuite(SimulationLoop(plant, bridge), controller, executor)
+            suite = MotionSuite(SimulationLoop(plant, bridge), controller, executor, args.servo_clock)
             suite.wait_ready()
             q = np.zeros(14)
             q[[0, 1, 3, 7, 8, 10]] = [-0.25, 0.10, -1.10, -0.25, -0.10, -1.10]

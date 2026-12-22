@@ -175,7 +175,7 @@ def setup_vm(cache):
     (GUEST / "opt/limx/imptdata/sn.yaml").write_text("sn: DACH_TRON2A_001\n")
     shutil.copyfile(HERE / "guest_init.sh", GUEST / "init")
     (GUEST / "init").chmod(0o755)
-    for f in ("trial.sh", "gateway.py", "control_server.py", "mini.yaml"):
+    for f in ("trial.sh", "gateway.py", "control_server.py", "pool_server.py", "mini.yaml"):
         shutil.copyfile(HERE / f, GUEST / "test" / f)
     shutil.copyfile(HERE.parent / "tron2_sim" / "protocol.py", GUEST / "test" / "mros_io.py")
     shutil.copyfile(HERE.parent / "tron2_sim" / "motion.py", GUEST / "test" / "motion.py")

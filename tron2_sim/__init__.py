@@ -3,11 +3,13 @@
 from .client import ControllerClient, JointState, MotorBridge, MotorCommand, MotorFeedback, ServoStream
 from .mobile import MobileState
 from .mobile_service import MobileClient
+from .pool import VMPool
+from .runner import SimulationLoop
 from .protocol import NAMES
 
 __all__ = [
     "ControllerClient", "JointState", "MotorBridge", "MotorCommand", "MotorFeedback", "ServoStream", "NAMES",
-    "MobileClient", "MobileState",
+    "MobileClient", "MobileState", "VMPool", "SimulationLoop",
 ]
 
 __version__ = "0.2.0"

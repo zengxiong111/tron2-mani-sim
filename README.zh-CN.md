@@ -60,7 +60,7 @@ tau = clip(tau_ff + kp * (q_ref - q) + kd * (dq_ref - dq), tau_min, tau_max)
 
 **区分物理步长、指令频率和实际耗时。** 插件和宿主机的状态交换循环均以 300 Hz 为目标。每次交换最多补算 12 个物理步，负载高时仿真时间可能落后于实际时间。v0.2.0 扰动实验中，宿主机观测到的新电机指令频率分别为 MuJoCo 98.82 Hz、Isaac Sim 37.59 Hz。单独进行的 Servo 测试以约 40 Hz 发布目标。
 
-收到首条电机指令后，如果电机通信往返耗时超过 250 ms，或超过 250 ms 未收到新的电机指令，桥接层会报错。每台虚拟机只服务一条电机连接，断开后退出。并行环境各用独立虚拟机和端口。
+收到首条电机指令后，如果电机通信往返耗时超过 250 ms，或超过 250 ms 未收到新的电机指令，桥接层会报错。手动启动的虚拟机默认在电机连接断开后退出。[虚拟机池](#仿真时间插值与虚拟机池)可以跨轮次复用客体，每个并行环境仍有独立的虚拟机和端口。
 
 ### 用扰动实验验证闭环
 
@@ -112,6 +112,34 @@ python -m examples.motion_suite --backend mujoco --out results/mujoco-motion.jso
 如果控制器和仿真器部署在两台物理机，请按照[双机模式](README.md#separate-controller-and-simulator-computers)转发电机端口和运控服务端口。
 
 固定底座 DACH_TRON2A 在 Ubuntu 上实测了双臂 MoveJ、MoveP、MoveL、ServoJ、ServoP 和闭环扰动响应。Isaac 使用 CPU PhysX，完整物理模型一致性和其他控制器子系统仍需进一步验证。运行日志、官方固件和虚拟机镜像保存在本机，适配层源码采用 Apache-2.0。
+
+## 仿真时间插值与虚拟机池
+
+完成上面的模型和镜像准备后，在仓库根目录直接运行以下 Python 代码。池会自动启动 QEMU 并分配回环端口。Apple 芯片可提前设置 `export USE_HVF=1`，ARM64 Linux 可设置 `export USE_KVM=1`。已有旧镜像的用户应先将 `runtime/build/guest` 移到备份目录，再用原固件执行 `python runtime/prepare.py --part arm --firmware <固件包>`。宿主机模型可以保留。
+
+```python
+from tron2_sim import VMPool
+from tron2_sim.backends import create_plant
+
+plant = create_plant("mujoco", model="dach")
+try:
+    with VMPool(size=1) as pool, pool.acquire(plant) as env:
+        for i in range(3):
+            state = env.reset() if i else plant.state()
+            start = state.positions[:14].copy()
+            goal = start.copy()
+            goal[3] -= 0.08
+            stats = env.run_servo("servo_j", start, goal, duration=2.0, hold=0.5)
+            print(stats, plant.state().positions[3])
+finally:
+    plant.close()
+```
+
+- **动作时间**　`env.run_servo` 在物理线程中持续步进，用已完成的仿真时间计算轨迹进度和保持时长。后台线程按实际时间以约 40 Hz 发布目标，仿真变慢时执行耗时会增加。ServoJ 做关节线性插值，ServoP 做位置线性插值和四元数最短弧球面插值。双臂位姿需展平为 14 个数。可传 `clock="wall"` 或使用 `examples.motion_suite --servo-clock wall` 做对照。已有独立电机连接的程序可直接使用 `loop.run_servo(controller, ...)`。MoveJ、MoveP、MoveL 的内部计时仍由官方插件负责。应按实际反馈判定到位。
+- **重置边界**　首次获取自动重置。`env.reset()` 断开旧连接，重新启动客体内的 MROS agent、官方控制器和网关，同时恢复物理状态及 DAM 底盘控制器。激活阶段保持初始姿态，不推进仿真。收到新指令、末端反馈和 Servo 就绪信号并校验初始参考关节角后，返回第 0 步的 `JointState`。每轮重新取 `env.loop` 和 `env.controller`，旧会话的请求会被拒绝。单独调用 `plant.reset()` 只重置宿主机。
+- **并行运行**　每个工作线程持有独立的 MuJoCo plant，使用 `with pool.acquire(plant, timeout=60) as env` 独占一个客体。池满后排队。提前结束一轮时可直接退出该上下文。所有任务退出后再关闭池。运行期间需持续调用 `env.loop.tick()`，耗时的 Move 请求放到后台线程。池的空闲客体不需要发送反馈。启动器的 `HIL_VM_TIMEOUT` 限制整台客体的寿命，默认 1800 秒，长任务请相应设置。Isaac Sim 应在自己的仿真线程管理 World，本机只用 MuJoCo 做了在线复测。
+
+运行 `python -m examples.pool_benchmark` 可以复测 [时序和吞吐量](validation/README.md#simulation-time-servo-and-vm-pool)，逐帧轨迹和指标写入 `results/pool-benchmark/`。`VMPool(reuse=False)` 会为每轮独立启动和关闭虚拟机，便于对照。
 
 ## 移动底盘版
 

@@ -70,10 +70,21 @@ class MotorFeedback:
 class MotorBridge:
     """One persistent state/command connection to a running isolated VM."""
 
-    def __init__(self, host="127.0.0.1", port=PORT, timeout=1):
+    def __init__(self, host="127.0.0.1", port=PORT, timeout=1, *, pool_timeout=None):
         self.socket = socket.create_connection((host, port), timeout=timeout)
         self.socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-        self.socket.settimeout(timeout)
+        self.session = None
+        if pool_timeout is not None:
+            try:
+                self.socket.settimeout(pool_timeout)
+                self.socket.sendall(b"RUN1")
+                if read_exact(self.socket, 4) != b"RDY1":
+                    raise RuntimeError("invalid pool handshake")
+                self.session = read_exact(self.socket, 16).hex()
+                self.socket.settimeout(timeout)
+            except BaseException:
+                self.close()
+                raise
         self.sequence = 0
         self.last_rx = 0
         self.last_progress = time.monotonic()
@@ -124,7 +135,9 @@ class MotorBridge:
         self.close()
 
 
-def exchange_control(connection, stream, message):
+def exchange_control(connection, stream, message, session=None):
+    if session is not None:
+        message = {**message, "session": session}
     connection.sendall(json.dumps(message).encode("utf-8") + b"\n")
     raw = stream.readline(16385)
     if not raw or len(raw) > 16384 or not raw.endswith(b"\n"):
@@ -138,7 +151,8 @@ def exchange_control(connection, stream, message):
 class ServoStream:
     """Persistent connection for low-overhead official Arm ServoJ/ServoP publication."""
 
-    def __init__(self, host, port, timeout=2):
+    def __init__(self, host, port, timeout=2, *, session=None):
+        self.session = session
         self.socket = socket.create_connection((host, port), timeout=timeout)
         self.socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.stream = self.socket.makefile("rb")
@@ -147,13 +161,13 @@ class ServoStream:
         q = joint_positions(positions, target_group)
         return exchange_control(self.socket, self.stream, {
             "op": "servo_j", "positions": q, "target_group": target_group,
-        })["published"]
+        }, self.session)["published"]
 
     def servo_p(self, poses, target_group=2):
         poses = cartesian_poses(poses, target_group)
         return exchange_control(self.socket, self.stream, {
             "op": "servo_p", "poses": poses, "target_group": target_group,
-        })["published"]
+        }, self.session)["published"]
 
     def close(self):
         self.stream.close()
@@ -169,14 +183,15 @@ class ServoStream:
 class ControllerClient:
     """Official V2.8.7 Arm Move and Servo client, independent of the simulator."""
 
-    def __init__(self, host="127.0.0.1", port=CONTROL_PORT):
+    def __init__(self, host="127.0.0.1", port=CONTROL_PORT, *, session=None):
         self.host = host
         self.port = port
+        self.session = session
 
     def _call(self, message, timeout=100):
         with socket.create_connection((self.host, self.port), timeout=timeout) as connection:
             with connection.makefile("rb") as stream:
-                return exchange_control(connection, stream, message)
+                return exchange_control(connection, stream, message, self.session)
 
     def status(self):
         return self._call({"op": "status"}, timeout=2)
@@ -231,7 +246,7 @@ class ControllerClient:
 
     def servo_stream(self, timeout=2):
         """Open a persistent ServoJ/ServoP connection; keep feedback running separately."""
-        return ServoStream(self.host, self.port, timeout)
+        return ServoStream(self.host, self.port, timeout, session=self.session)
 
     def servo_j(self, positions, target_group=2):
         """Publish one arm joint target. The firmware owns filtering and arbitration."""
