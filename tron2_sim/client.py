@@ -36,6 +36,28 @@ class JointState:
 
 
 @dataclass(frozen=True)
+class JointSample:
+    count: int
+    host_rx_ns: int
+    state: JointState
+
+
+@dataclass(frozen=True)
+class EESample:
+    count: int
+    host_rx_ns: int
+    poses: tuple
+
+
+class ControlRejected(RuntimeError):
+    """The guest returned an explicit negative service response."""
+
+
+class ControllerFault(RuntimeError):
+    """The motor stream stopped or violated the negotiated protocol."""
+
+
+@dataclass(frozen=True)
 class MotorCommand:
     sequence: int
     positions: np.ndarray
@@ -112,11 +134,12 @@ class MotorBridge:
                 self.last_rx = rx
                 self.last_progress = time.monotonic()
             if time.monotonic() - self.last_progress > 0.25 or delay > 250:
-                raise RuntimeError("stale controller stream")
+                cause = "reply_timeout" if delay > 250 else "command_stalled"
+                raise ControllerFault(f"stale controller stream: {cause}, rx={rx}, reply_ms={delay:.2f}")
             command = MotorCommand(cmdseq, *a)
             self.active = True
         elif self.active:
-            raise RuntimeError("controller command disappeared")
+            raise ControllerFault("controller command disappeared")
         if not all(math.isfinite(value) for value in pose):
             raise ValueError("invalid controller FK feedback")
         return MotorFeedback(command, rx, npose, tuple(pose[:3]), tuple(pose[3:]), delay)
@@ -143,8 +166,10 @@ def exchange_control(connection, stream, message, session=None):
     if not raw or len(raw) > 16384 or not raw.endswith(b"\n"):
         raise RuntimeError("invalid control-service reply")
     response = json.loads(raw)
-    if not isinstance(response, dict) or response.get("ok") is not True:
-        raise RuntimeError(response.get("error", "control service failed") if isinstance(response, dict) else "invalid response")
+    if not isinstance(response, dict) or type(response.get("ok")) is not bool:
+        raise ControllerFault("invalid control-service response")
+    if not response["ok"]:
+        raise ControlRejected(response.get("error", "control service failed"))
     return response
 
 
@@ -258,18 +283,28 @@ class ControllerClient:
         with self.servo_stream() as stream:
             return stream.servo_p(poses, target_group)
 
+    def get_ee_sample(self):
+        """Return base_Link FK with its own counter and local receipt time."""
+        response = self._call({"op": "get_ee_pose"}, timeout=2)
+        stamp = time.monotonic_ns()
+        if len(response["poses"]) != 2:
+            raise ControllerFault("expected two controller end-effector poses")
+        poses = tuple(tuple(cartesian_poses(pose, group)) for group, pose in enumerate(response["poses"]))
+        return EESample(int(response.get("count", 0)), stamp, poses)
+
+    def get_joint_sample(self):
+        """Return the last simulator measurement echoed by the guest."""
+        response = self._call({"op": "get_joint_state"}, timeout=2)
+        stamp = time.monotonic_ns()
+        state = JointState(*(tuple(response[k]) for k in ("positions", "velocities", "accelerations", "efforts")))
+        state.arrays()
+        return JointSample(int(response.get("count", 0)), stamp, state)
+
     def get_ee_pose(self):
         """Return measured controller FK, shape (2,7), in the base_Link frame."""
-        response = self._call({"op": "get_ee_pose"}, timeout=2)
-        if len(response["poses"]) != 2:
-            raise RuntimeError("expected two controller end-effector poses")
-        return np.asarray([
-            cartesian_poses(pose, group) for group, pose in enumerate(response["poses"])
-        ])
+        return np.asarray(self.get_ee_sample().poses)
 
     def get_joint_state(self):
         """Return the most recent 16-channel simulator joint feedback."""
-        response = self._call({"op": "get_joint_state"}, timeout=2)
-        state = JointState(response["positions"], response["velocities"], response["accelerations"], response["efforts"])
-        state.arrays()
-        return state
+        state = self.get_joint_sample().state
+        return JointState(*(list(v) for v in (state.positions, state.velocities, state.accelerations, state.efforts)))

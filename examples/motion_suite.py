@@ -12,11 +12,7 @@ from tron2_sim import ControllerClient, MotorBridge
 from tron2_sim.backends import add_connection_arguments, add_model_arguments, create_plant
 from tron2_sim.motion import cartesian_waypoint
 from tron2_sim.runner import SimulationLoop
-
-
-def angular_error(actual, target):
-    dot = np.sum(actual[:, 3:] * target[:, 3:], axis=1)
-    return np.asarray(2 * np.arccos(np.clip(np.abs(dot), 0, 1)))
+from tron2_sim.results import angular_error
 
 
 class MotionSuite:

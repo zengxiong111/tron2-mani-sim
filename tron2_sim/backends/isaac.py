@@ -2,6 +2,7 @@
 
 import atexit
 import os
+import shutil
 from pathlib import Path
 import tempfile
 from xml.etree import ElementTree as ET
@@ -12,6 +13,7 @@ from . import motor_order
 from ..client import JointState
 from ..mobile import MobileBase
 from ..protocol import NAMES
+from ..reset import arm_limits, validate_initial
 
 
 def robot_articulation(paths):
@@ -28,7 +30,16 @@ def robot_xml(original, output, *, mobile):
     root = tree.getroot()
     compiler = root.find("compiler")
     meshes = (original.parent / compiler.get("meshdir", ".")).resolve()
-    compiler.set("meshdir", os.path.relpath(meshes, output.parent.resolve()))
+    # Kit's MJCF converter creates and removes <mesh>_tmp/*.tmp.usd
+    # beside each input mesh. Never let concurrent imports share that path.
+    private = output.parent / "import_meshes"
+    for asset in root.findall("asset/mesh[@file]"):
+        source = (meshes / asset.get("file")).resolve()
+        local = private / source.relative_to(meshes)
+        local.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, local)
+        asset.set("file", str(local.relative_to(private)))
+    compiler.set("meshdir", private.name)
     world = root.find("worldbody")
     base = world.find("body[@name='base_Link']")
     for child in list(world):
@@ -61,12 +72,20 @@ class IsaacPlant:
         motors = {x.get("joint"): x for x in root.findall("actuator/motor")}
         limits = np.array([motors[name].get("ctrlrange").split() for name in order], dtype=float)
         self.limits = limits[:len(NAMES)]
+        ranges = {j.get("name"): j.get("range") for j in root.findall(".//worldbody//joint")}
+        if root.find("compiler").get("angle", "degree") != "radian":
+            raise ValueError("expected joint ranges in radians")
+        self.joint_limits, self.velocity_limits = arm_limits([ranges[k].split() for k in NAMES], xml)
         mobile = model == "dam"
         self.mobile = MobileBase(root, limits[len(NAMES):], self._mobile_state) if mobile else None
 
         from isaacsim import SimulationApp
 
-        self.app = SimulationApp({"headless": True, "disable_viewport_updates": True})
+        config = {"headless": True, "disable_viewport_updates": True,
+                  "limit_cpu_threads": int(os.getenv("TRON2_ISAAC_THREADS", "4"))}
+        if "TRON2_ISAAC_GPU" in os.environ:
+            config.update(active_gpu=int(os.environ["TRON2_ISAAC_GPU"]), multi_gpu=False)
+        self.app = SimulationApp(config)
         atexit.register(self.close)
         self.temp = tempfile.TemporaryDirectory(prefix="tron2-isaac-", dir=Path.cwd())
 
@@ -123,12 +142,13 @@ class IsaacPlant:
         self._initialize_state()
         print("ISAAC_PLANT_READY", root_path, names, flush=True)
 
-    def reset(self):
+    def reset(self, *, initial=None):
         """Reset the existing World without importing another stage or starting Kit again."""
+        validate_initial(self, initial)
         self.world.reset()
-        self._initialize_state()
+        self._initialize_state(initial)
 
-    def _initialize_state(self):
+    def _initialize_state(self, initial=None):
         if self.mobile is not None:
             self.mobile.reset()
             self.robot.set_solver_velocity_iteration_count(4)
@@ -138,7 +158,12 @@ class IsaacPlant:
         q = np.zeros(len(self.indices))
         self.robot.get_articulation_controller().set_gains(kps=q.copy(), kds=q.copy())
         self.robot.set_joint_efforts(q.copy(), joint_indices=self.indices)
-        q[[3, 10]] = [-0.065, -0.050]
+        if initial is None:
+            q[[3, 10]] = [-0.065, -0.050]
+        else:
+            q[:14] = initial.arm_q
+            if initial.head_q is not None:
+                q[14:16] = initial.head_q
         self.qvel = np.zeros_like(q)
         self.qacc = np.zeros_like(q)
         self.qeffort = np.zeros(len(NAMES))
@@ -176,5 +201,5 @@ class IsaacPlant:
         if self.app is not None:
             atexit.unregister(self.close)
             app, self.app = self.app, None
-            app.close()
             self.temp.cleanup()
+            app.close()

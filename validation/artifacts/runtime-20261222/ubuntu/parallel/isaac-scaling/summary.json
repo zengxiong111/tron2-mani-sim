@@ -1,0 +1,310 @@
+{
+  "cells": [
+    {
+      "backend": "isaac",
+      "model": "DACH_TRON2A",
+      "workload": "scaling",
+      "clock": "sim",
+      "reuse": true,
+      "delay_ms": 0,
+      "render": false,
+      "gpu_ids": [
+        0
+      ],
+      "workers": 1,
+      "attempts": 2,
+      "valid": 2,
+      "valid_fraction": 1.0,
+      "errors": {},
+      "warmup": 0,
+      "warmup_valid": 0,
+      "batches": 1,
+      "measured_batches": 0,
+      "incomplete": [
+        {
+          "batch_id": "b0000",
+          "status": "aborted",
+          "reason": "worker exited unexpectedly"
+        }
+      ],
+      "boots": 1,
+      "restarts": 0,
+      "elapsed_s": 106.27370613103267,
+      "steady_s": 54.79559606401017,
+      "metrics": {
+        "lease_wait_s": {
+          "n": 2,
+          "p50": 8.4799830801785e-06,
+          "p95": 1.0890199337154626e-05,
+          "p99": 1.1104440782219171e-05,
+          "max": 1.1158001143485308e-05,
+          "limited_p99": true
+        },
+        "boot_s": {
+          "n": 1,
+          "p50": 16.629901023989078,
+          "p95": 16.629901023989078,
+          "p99": 16.629901023989078,
+          "max": 16.629901023989078,
+          "limited_p99": true
+        },
+        "setup_s": {
+          "n": 2,
+          "p50": 12.809303573478246,
+          "p95": 12.919788723238161,
+          "p99": 12.929609625439044,
+          "max": 12.932064850989264,
+          "limited_p99": true
+        },
+        "episode_s": {
+          "n": 2,
+          "p50": 27.397744646004867,
+          "p95": 31.190179593215,
+          "p99": 31.527284921855898,
+          "max": 31.611561254016124,
+          "limited_p99": true
+        },
+        "wall_s": {
+          "n": 2,
+          "p50": 12.890837665006984,
+          "p95": 16.259684343403205,
+          "p99": 16.55913738148287,
+          "max": 16.634000641002785,
+          "limited_p99": true
+        },
+        "sim_s": {
+          "n": 2,
+          "p50": 2.531999999999799,
+          "p95": 2.5427999999997977,
+          "p99": 2.5437599999997977,
+          "max": 2.5439999999997975,
+          "limited_p99": true
+        },
+        "rtf": {
+          "n": 2,
+          "p50": 0.21420980022255676,
+          "p95": 0.2693528399870944,
+          "p99": 0.27425444352171996,
+          "max": 0.2754798444053764,
+          "limited_p99": true
+        },
+        "command_hz": {
+          "n": 2,
+          "p50": 104.9741660584907,
+          "p95": 153.5518329444165,
+          "p99": 157.869847778721,
+          "max": 158.94935148729715,
+          "limited_p99": true
+        },
+        "publish_hz": {
+          "n": 2,
+          "p50": 25.28814539707296,
+          "p95": 35.270945925920714,
+          "p99": 36.158305972929405,
+          "max": 36.380145984681576,
+          "limited_p99": true
+        },
+        "missed_slots": {
+          "n": 2,
+          "p50": 229.5,
+          "p95": 406.34999999999997,
+          "p99": 422.07,
+          "max": 426,
+          "limited_p99": true
+        },
+        "interval_p95_ms": {
+          "n": 2,
+          "p50": 99.73835001001129,
+          "p95": 144.52827280969348,
+          "p99": 148.50959928077634,
+          "max": 149.50493089854706,
+          "limited_p99": true
+        },
+        "interval_p99_ms": {
+          "n": 2,
+          "p50": 122.75256360881028,
+          "p95": 186.44735983433196,
+          "p99": 192.1091194988228,
+          "max": 193.5245594149455,
+          "limited_p99": true
+        },
+        "reply_p99_ms": {
+          "n": 2,
+          "p50": 78.82559330499994,
+          "p95": 124.1619551784999,
+          "p99": 128.1918540116999,
+          "max": 129.1993287199999,
+          "limited_p99": true
+        },
+        "max_tracking_error_rad": {
+          "n": 2,
+          "p50": 0.0041487908625578995,
+          "p95": 0.004544467808718941,
+          "p99": 0.004579639092822145,
+          "max": 0.004588431913847946,
+          "limited_p99": true
+        },
+        "final_error_rad": {
+          "n": 2,
+          "p50": 3.481602337984668e-05,
+          "p95": 4.307467546205146e-05,
+          "p99": 4.380877786935855e-05,
+          "max": 4.399230347118532e-05,
+          "limited_p99": true
+        },
+        "half_sim_s": {
+          "n": 2,
+          "p50": 1.0979999999999566,
+          "p95": 1.1141999999999548,
+          "p99": 1.1156399999999547,
+          "max": 1.1159999999999546,
+          "limited_p99": true
+        },
+        "hold_drift_rad": {
+          "n": 2,
+          "p50": 3.4423047736709123e-06,
+          "p95": 3.4438525403857057e-06,
+          "p99": 3.443990119649243e-06,
+          "max": 3.444024514465127e-06,
+          "limited_p99": true
+        },
+        "wait_wall_s": null,
+        "wait_sim_s": null,
+        "first_setup_s": {
+          "n": 1,
+          "p50": 12.932064850989264,
+          "p95": 12.932064850989264,
+          "p99": 12.932064850989264,
+          "max": 12.932064850989264,
+          "limited_p99": true
+        },
+        "reset_s": {
+          "n": 1,
+          "p50": 12.686542295967229,
+          "p95": 12.686542295967229,
+          "p99": 12.686542295967229,
+          "max": 12.686542295967229,
+          "limited_p99": true
+        }
+      },
+      "per_hour": null,
+      "steady_per_hour": null,
+      "stable": false,
+      "sizing_sample": false,
+      "efficiency": null
+    },
+    {
+      "backend": "isaac",
+      "model": "DACH_TRON2A",
+      "workload": "scaling",
+      "clock": "sim",
+      "reuse": true,
+      "delay_ms": 0,
+      "render": false,
+      "gpu_ids": [
+        0
+      ],
+      "workers": 2,
+      "attempts": 0,
+      "valid": 0,
+      "valid_fraction": null,
+      "errors": {},
+      "warmup": 0,
+      "warmup_valid": 0,
+      "batches": 1,
+      "measured_batches": 0,
+      "incomplete": [
+        {
+          "batch_id": "b0001",
+          "status": "skipped",
+          "reason": "stopped after b0000 \u2014 worker exited unexpectedly"
+        }
+      ],
+      "boots": 0,
+      "restarts": 0,
+      "elapsed_s": 0,
+      "steady_s": 0,
+      "metrics": {
+        "lease_wait_s": null,
+        "boot_s": null,
+        "setup_s": null,
+        "episode_s": null,
+        "wall_s": null,
+        "sim_s": null,
+        "rtf": null,
+        "command_hz": null,
+        "publish_hz": null,
+        "missed_slots": null,
+        "interval_p95_ms": null,
+        "interval_p99_ms": null,
+        "reply_p99_ms": null,
+        "max_tracking_error_rad": null,
+        "final_error_rad": null,
+        "half_sim_s": null,
+        "hold_drift_rad": null,
+        "wait_wall_s": null,
+        "wait_sim_s": null,
+        "first_setup_s": null,
+        "reset_s": null
+      },
+      "per_hour": null,
+      "steady_per_hour": null,
+      "stable": false,
+      "sizing_sample": false,
+      "efficiency": null
+    }
+  ],
+  "capacities": [
+    {
+      "backend": "isaac",
+      "model": "DACH_TRON2A",
+      "workload": "scaling",
+      "clock": "sim",
+      "reuse": true,
+      "delay_ms": 0,
+      "render": false,
+      "gpu_ids": [
+        0
+      ],
+      "max_tested": 1,
+      "max_stable": null,
+      "candidate": null,
+      "reason": "No complete qualifying scaling series. Inspect errors, skips and sample counts."
+    }
+  ],
+  "run_id": "20261222T055444.278707Z",
+  "resources": {
+    "host_cpu_pct": {
+      "n": 113,
+      "p50": 78.09667673716012,
+      "p95": 99.09927936941443,
+      "p99": 99.744,
+      "max": 99.95002498750625,
+      "limited_p99": false
+    },
+    "tree_rss_mib": {
+      "n": 113,
+      "p50": 6313.89453125,
+      "p95": 6747.43203125,
+      "p99": 6747.65921875,
+      "max": 6747.703125,
+      "limited_p99": false
+    },
+    "gpu_used_mib": {
+      "n": 113,
+      "p50": 5482.0,
+      "p95": 7412.0,
+      "p99": 7455.68,
+      "max": 7470.0,
+      "limited_p99": false
+    },
+    "gpu_util_pct": {
+      "n": 113,
+      "p50": 0.0,
+      "p95": 1.3999999999999915,
+      "p99": 21.91999999999996,
+      "max": 25.0,
+      "limited_p99": false
+    }
+  }
+}

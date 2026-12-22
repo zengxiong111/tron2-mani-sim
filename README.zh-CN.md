@@ -137,9 +137,92 @@ finally:
 
 - **动作时间**　`env.run_servo` 在物理线程中持续步进，用已完成的仿真时间计算轨迹进度和保持时长。后台线程按实际时间以约 40 Hz 发布目标，仿真变慢时执行耗时会增加。ServoJ 做关节线性插值，ServoP 做位置线性插值和四元数最短弧球面插值。双臂位姿需展平为 14 个数。可传 `clock="wall"` 或使用 `examples.motion_suite --servo-clock wall` 做对照。已有独立电机连接的程序可直接使用 `loop.run_servo(controller, ...)`。MoveJ、MoveP、MoveL 的内部计时仍由官方插件负责。应按实际反馈判定到位。
 - **重置边界**　首次获取自动重置。`env.reset()` 断开旧连接，重新启动客体内的 MROS agent、官方控制器和网关，同时恢复物理状态及 DAM 底盘控制器。激活阶段保持初始姿态，不推进仿真。收到新指令、末端反馈和 Servo 就绪信号并校验初始参考关节角后，返回第 0 步的 `JointState`。每轮重新取 `env.loop` 和 `env.controller`，旧会话的请求会被拒绝。单独调用 `plant.reset()` 只重置宿主机。
-- **并行运行**　每个工作线程持有独立的 MuJoCo plant，使用 `with pool.acquire(plant, timeout=60) as env` 独占一个客体。池满后排队。提前结束一轮时可直接退出该上下文。所有任务退出后再关闭池。运行期间需持续调用 `env.loop.tick()`，耗时的 Move 请求放到后台线程。池的空闲客体不需要发送反馈。启动器的 `HIL_VM_TIMEOUT` 限制整台客体的寿命，默认 1800 秒，长任务请相应设置。Isaac Sim 应在自己的仿真线程管理 World，本机只用 MuJoCo 做了在线复测。
+- **并行运行**　每个工作线程持有独立的 MuJoCo plant，使用 `with pool.acquire(plant, timeout=60) as env` 独占一个客体。池满后排队。提前结束一轮时可直接退出该上下文。所有任务退出后再关闭池。运行期间需持续调用 `env.loop.tick()`，耗时的 Move 请求放到后台线程。池的空闲客体不需要发送反馈。启动器的 `HIL_VM_TIMEOUT` 限制整台客体的寿命，默认 1800 秒，长任务请相应设置。Isaac Sim 应在自己的仿真线程管理 World。[Ubuntu 短测](validation/parallel_ubuntu.md#recorded-runs)采用每个 worker 独立的 Kit 进程和虚拟机。
 
 运行 `python -m examples.pool_benchmark` 可以复测 [时序和吞吐量](validation/README.md#simulation-time-servo-and-vm-pool)，逐帧轨迹和指标写入 `results/pool-benchmark/`。`VMPool(reuse=False)` 会为每轮独立启动和关闭虚拟机，便于对照。
+
+## Agent 控制与外部场景
+
+在内置场景中用 `pool.acquire()` 自动复位。首帧静止激活，不推进物理。独立模式下也可用
+`env.execute_trajectory(trajectory)` 由当前线程推进仿真并返回结果。
+
+```python
+import numpy as np
+from tron2_sim import JointTrajectory, ResetSpec, VMPool
+from tron2_sim.backends import create_plant
+
+plant = create_plant("mujoco")
+try:
+    q = np.zeros(14)
+    q[[3, 10]] = [-0.15, -0.18]
+    with VMPool() as pool, pool.acquire(plant, initial=ResetSpec(q, seed=42)) as env:
+        rt = env.runtime
+        frame = rt.snapshot()
+        path = np.tile(frame.q[:14], (3, 1))
+        path[:, [3, 10]] -= [[0, 0], [.02, .01], [.08, .06]]
+        handle = rt.submit_trajectory(JointTrajectory(path, [0, .35, 1.5]), observed=frame)
+        while not handle.done():
+            env.loop.tick()
+        print(handle.result().to_dict(), rt.health().to_dict())
+finally:
+    plant.close()
+```
+
+- **模型等待期间**由激活会话的物理线程继续调用 `tick()` 或外部步进回调。Agent 线程可以等待
+  `handle.result(timeout=...)`，超时只结束调用者的等待。使用 `CompletionPolicy` 设置动作执行预算。
+  `hold()` 要求当前空闲，重力、接触和仿真时间继续生效。请求 `pause_physics=True` 会抛出
+  `UnsupportedClockMode`。推理失败可调用 `inference_failed(exc)` 暂停接收新动作，确认后调用 `resume()`。
+- **会话和观测**使用 `ResetSpec` 指定左 7、右 7 关节初值和可选头部两轴。仅支持零初速，场景随机化由宿主使用
+  同一 seed 完成。非法配置在断开旧会话之前拒绝。调用 `env.reset(initial=...)` 后重新获取 runtime、loop 和
+  controller。未完成的旧句柄返回 `reset`。提交时传入推理所用的 `observed` 快照，跨回合或超龄时返回
+  `STALE_OBSERVATION`。在 acquire 或 attach 设置 `max_observation_age_s` 后必须传入快照。
+- **动作执行**使用 `submit_move_j`、`submit_move_p`、`submit_move_l` 或 `submit_trajectory`。双臂共用一个动作槽位，忙时拒绝
+  新请求并报告 `BUSY`。同一会话请只用一个命令来源。ServoJ 默认用仿真时间分段线性插值，指定节点速度可用三次
+  Hermite。时间戳从 0 开始严格递增，起点误差不得超过 0.02 rad。预检查覆盖段内极值和可用的速度限制。
+  通过 `path_validator` 接入腕部联合限位与碰撞检查，设置 `require_path_validator=True` 强制要求该检查。
+  调用 `cancel(handle.action_id)` 后要等到 `cancelled` 再从实测位置重规划，原厂 Move 取消返回 `UNSUPPORTED`。
+- **到位与故障**按新测量判定。默认要求持续稳定 0.4 秒仿真时间，受控轴速度低于 0.03 rad/s，关节误差低于
+  0.03 rad，MoveJ 参考角误差低于 0.002 rad。笛卡尔动作逐臂检查位置 12 mm 和姿态 0.10 rad。
+  `get_joint_sample()` 与 `get_ee_sample()` 各自保留计数和宿主接收时刻。宿主确认接触受阻后可用
+  `report_blocked(action_id, reason)` 报告。受阻或超时后先重置，断流等 `controller_fault` 需释放租约再获取新实例。
+  到位结果与 Benchmark 任务成败分别记录。
+
+### 把控制器接入宿主已有的世界
+
+```python
+from tron2_sim import MuJoCoAdapter, VMPool
+
+adapter = MuJoCoAdapter(model, data)
+with VMPool() as pool, pool.attach(adapter) as session:
+    session.begin_episode()              # 从当前静止姿态激活
+    while not host.done():
+        session.before_step(sim_time_s=data.time)
+        host.step_once()                 # 宿主只推进一次 1 ms 物理步
+        frame = session.after_step(sim_time_s=data.time)
+    session.end_episode()
+```
+
+运行 `python -m examples.embedded_mujoco --fixed-head` 或
+`"$ISAAC_PYTHON" -m examples.embedded_isaac --fixed-head` 验证固定头部的 DACH。省略选项时保留两路真实头关节，
+Arm 插件没有头部姿态保持功能。
+
+宿主负责节拍、夹爪、任务对象、世界复位和关闭。关节通过 `name_map={协议名: 场景名}` 映射，16 路协议末两项是头部。
+缺少两个头关节的模型需显式传入 `fixed_head=(pitch, yaw)`。MuJoCo 要求单位增益的直接力矩执行器。
+Isaac 使用 `IsaacAdapter(articulation, dt=.001, limits=力矩范围, joint_limits=位置范围)`，要求米制场景、NumPy
+接口和受控关节零隐式增益。宿主先写入夹爪指令。Kit 5.1 部分写入力矩会清空其他轴，适配器读取并保留该实例的其他轴指令。
+本轮联机验证每个 World 只接入一个固定式 DACH 实例。共享 World 的多实例目前只有离线测试。
+
+完整示例见 [MuJoCo 外部场景](examples/embedded_mujoco.py)、[Isaac 外部场景](examples/embedded_isaac.py)、
+[推理等待](examples/agent_wait.py)、[轨迹和取消](examples/trajectory_servo_j.py)、[交替复位](examples/reset_benchmark.py)
+及 [Ubuntu 并行实测](validation/parallel_ubuntu.md)。
+
+将模型推理放在独立线程。每次重新观察后再提交动作，把 `controller_fault` 从训练奖励统计中单独剔除。
+用 `MotionResult.reached` 和宿主的物体状态分别判断机械臂到位与任务完成。示例中的等待由计时器模拟，
+没有加载 Fast-RUA 或 PyRUA 模型，也没有测量抓取成功率。
+
+在 Ubuntu 上用单个 RTX 5080 做的首轮短测中，MuJoCo 的 4 个 worker 完成 8/8 回合，Isaac 的 2 个
+独立进程完成 4/4 回合。样本量不足以推荐并发数。两种后端的复位记录、渲染时的轨迹拒绝和未完成的长测见
+[验证报告](validation/parallel_ubuntu.md#recorded-runs)。
 
 ## 移动底盘版
 

@@ -10,6 +10,7 @@ from . import motor_order
 from ..client import JointState
 from ..mobile import MobileBase
 from ..protocol import NAMES
+from ..reset import arm_limits, validate_initial
 
 
 class MuJoCoPlant:
@@ -39,6 +40,7 @@ class MuJoCoPlant:
         n = len(NAMES)
         self.act, self.qi, self.vi = act[:n], qi[:n], vi[:n]
         self.limits = m.actuator_ctrlrange[self.act].copy()
+        self.joint_limits, self.velocity_limits = arm_limits(m.jnt_range[m.actuator_trnid[self.act, 0]], xml)
         self.mobile = None
         if name == "dam":
             self.mobile_act, self.mobile_qi, self.mobile_vi = act[n:], qi[n:], vi[n:]
@@ -50,12 +52,19 @@ class MuJoCoPlant:
                                      self._mobile_state)
         self.reset()
 
-    def reset(self):
+    def reset(self, *, initial=None):
         """Restore the initial MJCF state, clearing contacts, time and applied forces."""
+        validate_initial(self, initial)
         mj.mj_resetData(self.model, self.data)
         if self.mobile is not None:
             self.mobile.reset()
-        self.data.qpos[self.qi[[3, 10]]] = [-0.065, -0.050]
+        if initial is None:
+            self.data.qpos[self.qi[[3, 10]]] = [-0.065, -0.050]
+        else:
+            self.data.qpos[self.qi[:14]] = initial.arm_q
+            self.data.qvel[self.vi[:14]] = initial.arm_dq
+            if initial.head_q is not None:
+                self.data.qpos[self.qi[14:]] = initial.head_q
         mj.mj_forward(self.model, self.data)
 
     def _mobile_state(self):

@@ -39,40 +39,72 @@ def _trajectory(operation, start, target, group):
     return sample
 
 
-class SimulationLoop:
-    """Pace state exchanges and hold the latest motor command between replies."""
+def next_slot(start, now, rate, slot):
+    """Return the next future publication slot and number of skipped slots."""
+    upcoming = max(slot + 1, math.floor((now - start) * rate) + 1)
+    return upcoming, upcoming - slot - 1
+
+
+class MotorCycle:
+    """One connection, shared by the two mutually exclusive physics owners."""
 
     def __init__(self, plant, bridge, rate=300):
         self.plant = plant
         self.bridge = bridge
         self.period = 1 / rate
         self.deadline = time.monotonic()
-        self.first_wall = None
         self.steps = 0
+        self.feedback = None
+        self.runtime = None
+
+    def exchange(self, state):
+        self.feedback = self.bridge.exchange(state)
+        if self.runtime is not None:
+            self.runtime._exchange(self.feedback)
+        return self.feedback
+
+    def effort(self, state):
+        return self.feedback.command.effort(state.positions, state.velocities, self.plant.limits)
+
+
+class SimulationLoop(MotorCycle):
+    """Pace state exchanges and hold the latest motor command between replies."""
+
+    def __init__(self, plant, bridge, rate=300):
+        super().__init__(plant, bridge, rate)
+        self.first_wall = None
 
     def tick(self, external_torque=None):
-        now = time.monotonic()
-        if self.deadline > now:
-            time.sleep(self.deadline - now)
-        self.deadline = max(self.deadline + self.period, time.monotonic())
-        feedback = self.bridge.exchange(self.plant.state())
-        if feedback.command is None:
+        if self.runtime is not None:
+            self.runtime._check_owner()
+        try:
+            now = time.monotonic()
+            if self.deadline > now:
+                time.sleep(self.deadline - now)
+            self.deadline = max(self.deadline + self.period, time.monotonic())
+            feedback = self.exchange(self.plant.state())
+            if feedback.command is None:
+                return feedback
+            now = time.monotonic()
+            if self.first_wall is None:
+                self.first_wall = now
+            target_steps = round((now - self.first_wall) / self.plant.dt)
+            for _ in range(min(12, max(0, target_steps - self.steps))):
+                effort = self.effort(self.plant.state())
+                external = np.zeros(16) if external_torque is None else external_torque(self.steps)
+                self.plant.step(effort, external)
+                self.steps += 1
+            if self.runtime is not None:
+                self.runtime._advance(self.plant.state(), self.steps, self.steps * self.plant.dt)
             return feedback
-        now = time.monotonic()
-        if self.first_wall is None:
-            self.first_wall = now
-        command = feedback.command
-        target_steps = round((now - self.first_wall) / self.plant.dt)
-        for _ in range(min(12, max(0, target_steps - self.steps))):
-            state = self.plant.state()
-            effort = command.effort(state.positions, state.velocities, self.plant.limits)
-            external = np.zeros(16) if external_torque is None else external_torque(self.steps)
-            self.plant.step(effort, external)
-            self.steps += 1
-        return feedback
+        except Exception as exc:
+            if self.runtime is not None:
+                self.runtime._fault(exc)
+            raise
 
     def run_servo(self, controller, operation, start, target, target_group=2, *,
-                  duration=2.0, hold=0.5, rate=40, clock="sim", timeout=60, on_tick=None):
+                  duration=2.0, hold=0.5, rate=40, clock="sim", timeout=60, on_tick=None,
+                  on_publish=None):
         """Stream a ServoJ/P ramp and hold while advancing physics on this thread.
 
         The Arm publisher runs on a wall-clock cadence even when simulation slows.
@@ -90,7 +122,7 @@ class SimulationLoop:
 
         def publish():
             send = getattr(stream, operation)
-            frames = 0
+            frames = slot = 0
             while not stop.is_set():
                 now = time.monotonic()
                 if now >= t0 + timeout:
@@ -99,10 +131,13 @@ class SimulationLoop:
                 if not send(sample(min(1.0, progress / duration)), target_group=target_group):
                     raise RuntimeError("servo frame was not published")
                 frames += 1
+                if on_publish is not None:
+                    on_publish(now, slot)
                 if progress >= duration + hold:
                     return frames
                 # Skip missed slots instead of sending a burst of late frames.
-                deadline = t0 + (math.floor((time.monotonic() - t0) * rate) + 1) / rate
+                slot, _ = next_slot(t0, time.monotonic(), rate, slot)
+                deadline = t0 + slot / rate
                 stop.wait(max(0.0, min(deadline, t0 + timeout) - time.monotonic()))
 
         with controller.servo_stream() as stream, ThreadPoolExecutor(max_workers=1) as worker:

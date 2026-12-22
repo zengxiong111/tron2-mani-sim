@@ -1,0 +1,14 @@
+{
+  "engine": "Isaac Sim / PhysX",
+  "version": "5.1.0",
+  "firmware": "2.8.7",
+  "model": "DACH_TRON2A",
+  "attempts": 16,
+  "passed": 16,
+  "failed": 0,
+  "boots": 1,
+  "p50_s": 7.715965448995121,
+  "p95_s": 8.470483290002448,
+  "p99_s": 8.478301352396375,
+  "max_s": 8.480255867994856
+}

@@ -1,0 +1,90 @@
+{
+  "host": "Darwin arm64",
+  "kernel": "25.6.0",
+  "cpu": "Apple M1",
+  "cpu_count": 8,
+  "load_avg": [
+    2.9638671875,
+    2.93310546875,
+    2.876953125
+  ],
+  "affinity": null,
+  "total_ram_mib": 16384.0,
+  "free_ram_mib": 4061.484375,
+  "gpus": {},
+  "cuda": "",
+  "firmware": "V2.8.7",
+  "physics_dt": 0.001,
+  "guest_vcpus": 2,
+  "guest_memory_mib": 1200,
+  "guest_lifetime_s": 1800,
+  "qemu": "QEMU emulator version 11.1.4",
+  "python": "3.12.14",
+  "packages": {
+    "numpy": "2.5.5",
+    "mujoco": "3.3.7",
+    "isaacsim": null
+  },
+  "git_sha": "dfb6622ce93b32cfc57df6b2e4e453a6e42a556b",
+  "dirty": true,
+  "acceleration": "hvf",
+  "run_id": "20261222T060744.519930Z",
+  "matrix": "agent_wait",
+  "plan": [
+    {
+      "run_id": "20261222T060744.519930Z",
+      "batch_id": "b0000",
+      "workers": 1,
+      "repeat": 0,
+      "warmup": 0,
+      "backend": "mujoco",
+      "model": "DACH_TRON2A",
+      "workload": "agent_wait",
+      "clock": "sim",
+      "reuse": true,
+      "delay_ms": 0,
+      "render": true,
+      "gpu_ids": [],
+      "gpu_assignment": [],
+      "episodes": 5
+    }
+  ],
+  "options": {
+    "backend": "mujoco",
+    "matrix": "agent_wait",
+    "workers": [
+      1
+    ],
+    "gpu_ids": [
+      0
+    ],
+    "warmup": 0,
+    "episodes_per_worker": 5,
+    "repeats": 1,
+    "duration_s": 7200,
+    "timeout_s": 60,
+    "startup_timeout_s": 600,
+    "shutdown_timeout_s": 30,
+    "min_remaining_s": 120,
+    "ram_per_worker_mib": 1500,
+    "vram_per_worker_mib": 2048,
+    "seed": 42,
+    "keep_traces": false,
+    "render": true,
+    "out": "results/parallel/mj-render-repeat"
+  },
+  "command": [
+    "examples/parallel_benchmark.py",
+    "--backend",
+    "mujoco",
+    "--matrix",
+    "agent_wait",
+    "--render",
+    "--workers",
+    "1",
+    "--episodes-per-worker",
+    "5",
+    "--out",
+    "results/parallel/mj-render-repeat"
+  ]
+}

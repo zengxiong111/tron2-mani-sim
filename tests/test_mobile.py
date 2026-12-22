@@ -162,6 +162,24 @@ class MobileTests(unittest.TestCase):
                 self.assertEqual(base.get("pos"), "0 0 1" if mobile else "0 0 0")
                 self.assertEqual(base.find("joint[@type='free']") is not None, mobile)
 
+    def test_parallel_isaac_imports_have_private_mesh_directories(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "xml").mkdir()
+            (root / "meshes").mkdir()
+            (root / "meshes" / "test.STL").write_bytes(b"mesh")
+            source = root / "xml" / "robot.xml"
+            source.write_text(XML.replace("<worldbody>", '<asset><mesh file="test.STL"/></asset><worldbody>'))
+            for worker in ("first", "second"):
+                output = root / worker / "import.xml"
+                output.parent.mkdir()
+                robot_xml(source, output, mobile=False)
+                meshdir = output.parent / ET.parse(output).find("compiler").get("meshdir")
+                self.assertEqual(meshdir.parent, output.parent)
+                self.assertEqual((meshdir / "test.STL").read_bytes(), b"mesh")
+                (meshdir / "test_tmp").mkdir()
+            self.assertFalse((root / "meshes" / "test_tmp").exists())
+
     def test_isaac_effort_order_and_arm_feedback(self):
         # Exercise the adapter independently of Kit and the PhysX runtime.
         plant = IsaacPlant.__new__(IsaacPlant)

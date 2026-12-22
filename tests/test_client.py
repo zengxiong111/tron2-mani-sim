@@ -51,10 +51,10 @@ class FakeService(socketserver.StreamRequestHandler):
             elif request["op"] in ("servo_j", "servo_p"):
                 response = {"ok": True, "published": True}
             elif request["op"] == "get_ee_pose":
-                response = {"ok": True, "poses": [[0.4, 0.2, -0.2, 1, 0, 0, 0],
+                response = {"ok": True, "count": 24, "poses": [[0.4, 0.2, -0.2, 1, 0, 0, 0],
                                                      [0.4, -0.2, -0.2, 1, 0, 0, 0]]}
             elif request["op"] == "get_joint_state":
-                response = {"ok": True, **{key: [0.0] * 16 for key in (
+                response = {"ok": True, "count": 78, **{key: [0.0] * 16 for key in (
                     "positions", "velocities", "accelerations", "efforts",
                 )}}
             else:
@@ -98,6 +98,9 @@ class ClientTests(unittest.TestCase):
             self.assertEqual(server.received["waypoints"][0]["execution_speed"], 0.04)
             self.assertEqual(controller.get_ee_pose().shape, (2, 7))
             self.assertEqual(len(controller.get_joint_state().positions), 16)
+            fk, state = controller.get_ee_sample(), controller.get_joint_sample()
+            self.assertEqual((fk.count, state.count), (24, 78))
+            self.assertGreater(state.host_rx_ns, fk.host_rx_ns)
             with controller.servo_stream() as stream:
                 self.assertTrue(stream.servo_j([0.0] * 7, 1))
                 self.assertEqual(server.received["target_group"], 1)

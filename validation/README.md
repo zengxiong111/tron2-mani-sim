@@ -2,6 +2,12 @@
 
 The official, checksum-verified V2.8.7 ARM64 plugin was exercised on December 20, 2026 in QEMU 8.2.2 TCG. The Ubuntu host was 24.04.5 LTS (x86-64); the Isaac host had an RTX 5080 and driver 580.196.07. Isaac Sim 5.1.0 used CPU PhysX. The split run used a separate arm64 macOS computer running MuJoCo 3.3.7, connecting to the Ubuntu guest through an SSH tunnel over ZeroTier.
 
+## Host-owned scenes, measured motion and parallel control
+
+See [Ubuntu x86-64 and Apple Silicon trials](parallel_ubuntu.md#recorded-runs) for the embedded
+scenes, controller generations, fault injection, and short parallel batches. The original results
+below use the earlier two-point benchmark.
+
 ## Simulation-time Servo and VM pool
 
 The December 22, 2026 [pool benchmark](../examples/pool_benchmark.py) used the official V2.8.7 plugin, DACH_TRON2A, MuJoCo 3.3.7 and QEMU 11.1.4 with HVF on Apple Silicon. See the [36 individual measurements](artifacts/pool-mujoco/metrics.json). All 16 guests exited with `LAB-END status=0`. The pooled guests completed 24 separate controller sessions. A separate [standalone motion suite](artifacts/pool-mujoco/motion-suite.json) passed all ten checks with simulation-time ServoJ and ServoP interpolation and zero MuJoCo warnings.
