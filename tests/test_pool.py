@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 import os
+from pathlib import Path
 import socket
 import threading
 import time
@@ -165,6 +166,18 @@ class PoolTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "boot"), VMPool(2):
                 pass
             self.assertEqual(stop.call_count, 2)
+
+    @unittest.skipUnless(os.getenv("TRON2_LIVE") == "1", "requires a prepared Arm guest")
+    def test_guest_exits_on_lost_owner_pipe(self):
+        vm = _VM(Path("runtime").resolve(), True, 60)
+        self.addCleanup(vm.abort)
+        vm.start()
+        vm.process.stdin.close()
+        self.assertEqual(vm.process.wait(timeout=8), 143)
+        for port in (vm.port, vm.control_port):
+            with socket.socket() as probe:
+                probe.settimeout(.25)
+                self.assertNotEqual(probe.connect_ex(("127.0.0.1", port)), 0)
 
     @unittest.skipUnless(os.getenv("TRON2_LIVE") == "1", "requires a prepared Arm guest and MuJoCo")
     def test_interrupt_move_and_reacquire_live(self):

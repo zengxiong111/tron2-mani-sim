@@ -31,6 +31,7 @@ class ResetTests(unittest.TestCase):
 
     def test_isaac_initial(self):
         plant = IsaacPlant.__new__(IsaacPlant)
+        plant.soft_reset = False
         plant.indices = np.arange(16)[::-1]
         plant.world, plant.robot, plant.mobile = Mock(), Mock(), None
         plant.joint_limits = np.tile([-1., 1.], (16, 1))
@@ -40,13 +41,24 @@ class ResetTests(unittest.TestCase):
         q = np.linspace(-.4, .4, 16)
         plant.robot.get_joint_positions.return_value = q
         plant.reset(initial=ResetSpec(q[:14], head_q=q[14:]))
-        plant.world.reset.assert_called_once()
+        plant.world.reset.assert_called_once_with(soft=False)
         call = plant.robot.set_joint_positions.call_args
         np.testing.assert_allclose(call.args[0], q)
         np.testing.assert_array_equal(call.kwargs["joint_indices"], plant.indices)
         for vector in plant.state().arrays()[1:]:
             np.testing.assert_array_equal(vector, np.zeros(16))
         self.assertEqual(plant.time, 0.)
+
+    def test_soft_reset_requires_an_active_world(self):
+        plant = IsaacPlant.__new__(IsaacPlant)
+        plant.soft_reset = True
+        plant.world = Mock()
+        plant._initialize_state = Mock()
+        for active in (True, False):
+            plant.world.is_playing.return_value = active
+            plant.reset()
+            plant.world.reset.assert_called_with(soft=active)
+        self.assertEqual(plant._initialize_state.call_count, 2)
 
     @unittest.skipUnless(find_spec("mujoco") and MODEL_XML["dach"].is_file(), "prepared MuJoCo DACH model")
     def test_mujoco_nondefault_pose_and_residuals(self):

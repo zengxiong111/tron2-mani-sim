@@ -365,6 +365,37 @@ The [short trials](validation/parallel_ubuntu.md#recorded-runs) reached four MuJ
 two independent Isaac processes on the Ubuntu test machine. They do not establish a sustained
 worker count, Fast-RUA or PyRUA training throughput, or grasp success.
 
+### RGB capture without waiting on the physics thread
+
+Create [MuJoCoCamera](tron2_sim/camera.py) on the physics thread before leasing a guest.
+Its GL owner uses a private `MjData` and accepts one snapshot at a time. Keep the model read-only.
+Set `process=True` to spawn a dedicated interpreter with its own model copy. Use a guarded main
+entry point for that mode. It costs extra memory. The default uses a dedicated thread.
+Keep `observed` with the returned image and discard earlier pairs at reset.
+
+```python
+from tron2_sim import MuJoCoCamera, VMPool
+
+with MuJoCoCamera(plant.model) as rgb, VMPool() as pool, pool.acquire(plant) as env:
+    observed = env.runtime.snapshot()
+    image = rgb.try_capture(plant.data)
+    while not image.done():
+        env.loop.tick()
+    pixels = image.result()
+    # Pass pixels and observed to inference and keep the physics loop running.
+```
+
+A busy camera returns `None` on another capture request. In standalone mode a delayed exchange
+can advance at most 12 physics steps. Excess wall time is counted in
+`env.loop.discarded_wall_steps * plant.dt` and expires immediately. Only completed steps advance
+the simulation clock. Embedded hosts still own their step schedule.
+
+The Isaac benchmark initializes one Kit at a time by default and starts all guests together.
+Its fixed-base DACH workers reset scene objects without restarting an active World. Use
+`--kit-startup parallel` and `--isaac-reset hard` to test the alternatives. Standalone plants
+still use a full reset by default. Two subsequent four-worker trials completed 16/16 control episodes.
+See the [render and startup trials](validation/render_startup.md).
+
 ### Servo streaming
 
 For a separate external client, this low-level example uses wall time. Use a persistent connection and confirm completion of any prior Move from measured state. Move has priority over Servo in the original plugin.

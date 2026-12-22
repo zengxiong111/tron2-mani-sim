@@ -25,6 +25,7 @@ from tron2_sim.client import ControllerFault
 from tron2_sim.trajectory import JointTrajectory
 
 from . import benchmark_host
+from .benchmark_camera import prepare_camera as _camera, wait_with_feedback
 from .benchmark_report import LABELS, report, valid
 from .pool_benchmark import TrackingError, trajectory
 
@@ -54,59 +55,10 @@ def plan(args, run_id):
     return batches
 
 
-def _camera(plant, backend, cleanup):
-    """Warm up an offscreen camera before measuring guest startup."""
-    if backend == "isaac":
-        from isaacsim.sensors.camera import Camera
-        camera = Camera(prim_path="/World/BenchmarkCamera", resolution=(320, 240),
-                        position=np.array([0., 0., 2.5]),
-                        orientation=np.array([.70710678, 0., .70710678, 0.]))
-        camera.initialize()
-
-        def capture():
-            plant.world.render()
-            return camera.get_rgba()
-    else:
-        import mujoco
-        camera = mujoco.Renderer(plant.model, height=240, width=320)
-        cleanup.callback(camera.close)
-
-        def capture():
-            camera.update_scene(plant.data)
-            return camera.render()
-
-    for _ in range(5):
-        frame = capture()
-    if np.shape(frame)[:2] != (240, 320):
-        raise RuntimeError(f"RGB camera failed to initialize, got {np.shape(frame)}")
-    return capture
-
-
 def _agent_wait(env, row, renderer, trace, timeout):
     """Wait with live physics, then execute a synchronized nonuniform dual-elbow trajectory."""
-    env.runtime.hold()
-    begin = env.runtime.snapshot()
-    initial = np.asarray(begin.q[:14])
-    drift = 0.
-    wait = WAITS[row["index"] % len(WAITS)]
-    start = now()
-    next_render, frames = start, 0
-    while now() - start < wait:
-        env.loop.tick()
-        drift = max(drift, float(np.max(np.abs(env.runtime.snapshot().q[:14] - initial))))
-        if renderer is not None and now() >= next_render:
-            if np.shape(renderer())[:2] != (240, 320):
-                raise RuntimeError("missing camera frame")
-            frames += 1
-            next_render = now() + .1
-    frame = env.runtime.snapshot()
-    row.update(wait_wall_s=now() - start, wait_sim_s=frame.sim_time_s - begin.sim_time_s,
-               wait_target_s=wait, rendered_frames=frames, wait_rx=frame.command_seq - begin.command_seq,
-               hold_drift_rad=drift)
-    if frame.episode_id != begin.episode_id or row["wait_sim_s"] <= 0 or row["wait_rx"] <= 0:
-        raise RuntimeError("stale controller stream during wait")
-    if drift > .01:
-        raise RuntimeError("tracking error during wait")
+    start, begin, frame = wait_with_feedback(
+        env, row, renderer, WAITS[row["index"] % len(WAITS)], timeout)
     q = np.tile(frame.q[:14], (5, 1))
     q[:, [3, 10]] -= np.outer([0, .15, .45, .9, 1.], [.08, .06])
     path = JointTrajectory(q, [0, .2, .8, 1.7, 2.])
@@ -115,12 +67,18 @@ def _agent_wait(env, row, renderer, trace, timeout):
     with trace.open("w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["wall_s", "sim_s", "left_rad", "right_rad", "rx"])
+        last_tick, max_gap = now(), 0.
         while not handle.done():
             if now() >= deadline:
                 raise TimeoutError("multi-waypoint trajectory exceeded budget")
             fb = env.loop.tick()
+            tick = now()
+            max_gap = max(max_gap, tick - last_tick)
+            last_tick = tick
             step = env.runtime.snapshot()
             writer.writerow([now() - start, step.sim_time_s, step.q[3], step.q[10], fb.receive_count])
+    row.update(motion_tick_max_ms=max_gap * 1000,
+               discarded_wall_ms=env.loop.discarded_wall_steps * env.loop.plant.dt * 1000)
     result = handle.result().to_dict()
     final = env.runtime.snapshot()
     row.update({k: result["diagnostics"].get(k) for k in ("publish_hz", "missed_slots", "interval_p95_ms",
@@ -177,6 +135,9 @@ def _attempt(batch, worker, i, args, pool, plant, renderer, events, stale, probe
             row.update(setup_s=env.setup_s, lease_wait_s=env.lease_wait_s,
                        boot_s=env.boot_s if i == 0 or pool.boots > previous_boots else None,
                        ports=list(env.ports), generation=env.runtime.snapshot().episode_id)
+            if batch["backend"] == "isaac":
+                # Preserve known ports even when a process dies during the action.
+                events.put(("activated", row.copy()))
             if probes and i == 0 and worker:
                 before = env.runtime.snapshot()
                 probes[worker].set()
@@ -245,12 +206,22 @@ def _worker(batch, worker, args, events, barrier, stop, probes):
             info["gpu"] = batch["gpu_assignment"][worker]
             os.environ["TRON2_ISAAC_GPU"] = str(info["gpu"])
         with ExitStack() as cleanup:
-            plant = create_plant(batch["backend"], model="dach")
+            plant = create_plant(batch["backend"], model="dach",
+                                 isaac_soft_reset=isaac and args.isaac_reset == "soft")
             if not isaac:
                 cleanup.callback(plant.close)
             info["version"] = plant.version
-            renderer = _camera(plant, batch["backend"], cleanup) if args.render else None
-            barrier.wait(timeout=args.startup_timeout_s)
+            renderer = None
+            if args.render:
+                renderer = _camera(plant, batch["backend"], cleanup,
+                                   inline=args.inline_render, process=args.render_process)
+            # Only readiness releases the next Kit process. All plants, including
+            # their cameras, must exist before *any* guest enters timed startup.
+            info["ready_at"] = now()
+            events.put(("ready", info.copy()))
+            serial = isaac and args.kit_startup == "serial"
+            remaining = batch["workers"] - worker if serial else 1
+            barrier.wait(timeout=args.startup_timeout_s * remaining)
             info["start"] = now()
             with VMPool(1, reuse=batch["reuse"], min_remaining_s=args.min_remaining_s,
                         timeout=args.timeout_s) as pool:
@@ -297,6 +268,16 @@ def _append(file, data):
     file.flush()
 
 
+def _terminate(worker):
+    """Signal only a child started by this batch, bounded even if Kit hangs."""
+    if worker.is_alive():
+        worker.terminate()
+        worker.join(timeout=3)
+    if worker.is_alive():
+        worker.kill()
+        worker.join(timeout=3)
+
+
 def run_batch(batch, args, file):
     """Stream even failed trials to disk. Preserve a launched attempt if its process dies."""
     isaac = batch["backend"] == "isaac"
@@ -309,29 +290,56 @@ def run_batch(batch, args, file):
     workers = [launch(target=_worker, args=(batch, w, args, events, barrier, stop, probes))
                for w in range(batch["workers"])]
     start = now()
-    pending, records, stats, errors = {}, [], [], []
-    deadlines = {i: start + args.startup_timeout_s for i in range(len(workers))}
+    serial = isaac and args.kit_startup == "serial"
+    pending, records, errors = {}, [], []
+    stats = [dict(worker_id=i, startup_status="not_started", startup_s=None) for i in range(len(workers))]
+    deadlines = {}
     reported = set()
+
+    def start_worker(i):
+        launched = now()
+        stats[i].update(launched_at=launched, startup_status="starting")
+        deadlines[i] = launched + args.startup_timeout_s
+        workers[i].start()
+        if isaac:
+            stats[i].update(pid=workers[i].pid, gpu=batch["gpu_assignment"][i])
+            print(batch["batch_id"], "Kit", i, "starting", workers[i].pid, flush=True)
 
     def consume(kind, data):
         i = data["worker_id"]
-        if kind == "worker":
-            stats.append(data)
+        if kind == "ready":
+            startup = data["ready_at"] - stats[i]["launched_at"]
+            stats[i].update(data, startup_status="ready", startup_s=startup)
+            # A ready process waiting for peers has no independent startup
+            # deadline. The parent watches each actual initializer instead.
+            deadlines[i] = math.inf
+            if isaac:
+                print(batch["batch_id"], "Kit", i, "ready", round(startup, 3), "s", flush=True)
+            if serial and i + 1 < len(workers) and not stop.is_set():
+                start_worker(i + 1)
+            if all(s["startup_status"] == "ready" for s in stats):
+                for j, deadline in deadlines.items():
+                    if deadline == math.inf:
+                        deadlines[j] = now() + 4 * args.timeout_s
+        elif kind == "worker":
+            stats[i].update(data)
+            if "ready_at" not in data:
+                stats[i].update(startup_status="failed", startup_s=now() - stats[i]["launched_at"])
             reported.add(i)
             deadlines[i] = now() + args.shutdown_timeout_s
-        elif kind == "start":
+        elif kind in ("start", "activated"):
             pending[data["episode_id"]] = data
             # Allow independent boot, handshake, motion, and shutdown timeouts.
             deadlines[i] = now() + 6 * args.timeout_s + max(WAITS)
         else:
-            deadlines[i] = now() + args.startup_timeout_s
+            deadlines[i] = now() + args.startup_timeout_s + args.timeout_s
             pending.pop(data["episode_id"], None)
             records.append(data)
             _append(file, data)
 
     try:
-        for worker in workers:
-            worker.start()
+        for i in range(1 if serial else len(workers)):
+            start_worker(i)
         while any(w.is_alive() for w in workers):
             try:
                 consume(*events.get(timeout=.2))
@@ -343,17 +351,20 @@ def run_batch(batch, args, file):
                     stop.set()
                     barrier.abort()
             if isaac:
-                for i, w in enumerate(workers):
+                for i in deadlines:
+                    w = workers[i]
+                    if stop.is_set():
+                        deadlines[i] = min(deadlines[i], now() + args.shutdown_timeout_s)
                     if w.is_alive() and now() >= deadlines[i]:
-                        phase = "Kit shutdown" if i in reported else "no progress"
+                        if stats[i]["startup_status"] == "starting":
+                            phase = "Kit startup"
+                            stats[i].update(startup_status="timeout", startup_s=now() - stats[i]["launched_at"])
+                        else:
+                            phase = "Kit shutdown" if i in reported else "no progress"
                         errors.append(f"worker {i} watchdog timeout ({phase})")
                         stop.set()
                         barrier.abort()
-                        w.terminate()
-                        w.join(timeout=3)
-                        if w.is_alive():
-                            w.kill()
-                            w.join(timeout=3)
+                        _terminate(w)
     except Exception as exc:
         # A failed thread/process launch is a batch error even with zero leases.
         errors.append(_reason(exc))
@@ -362,7 +373,9 @@ def run_batch(batch, args, file):
         barrier.abort()
         for worker in workers:
             if worker.ident is not None:
-                worker.join()
+                worker.join(timeout=args.shutdown_timeout_s if isaac else None)
+                if isaac:
+                    _terminate(worker)
         while True:
             try:
                 consume(*events.get_nowait())
@@ -370,26 +383,30 @@ def run_batch(batch, args, file):
                 break
         if isaac:
             events.close()
+            for i, w in enumerate(workers):
+                stats[i]["exitcode"] = w.exitcode
+                if stats[i]["startup_status"] == "starting":
+                    stats[i].update(startup_status="early_exit", startup_s=now() - stats[i]["launched_at"])
         for attempt in list(pending.values()):
             consume("episode", dict(attempt, status="failed", error_code="worker_lost",
                                     episode_s=now() - attempt["episode_start"]))
 
     errors.extend(s["error"] for s in stats if "error" in s)
-    if len(stats) != len(workers) or (isaac and any(w.exitcode for w in workers)):
+    if len(reported) != len(workers) or (isaac and any(w.exitcode for w in workers)):
         errors.append("worker exited unexpectedly")
     if batch["episodes"] and len(records) != (batch["episodes"] + batch["warmup"]) * batch["workers"]:
         errors.append("incomplete batch")
     if batch["workload"] == "fault" and not (sum(r["status"] == "injected" for r in records) == 1 and
                                                any(r.get("stale_rejected") for r in records)):
         errors.append("disconnect or stale-observation check failed")
-    if not errors:
-        ports = {p for r in records for p in r.get("ports", [])}
-        for port in sorted(ports):
-            with socket.socket() as probe:
-                probe.settimeout(.1)
-                if probe.connect_ex(("127.0.0.1", port)) == 0:
-                    errors.append(f"port {port} still open after shutdown")
-                    break
+    ports = {p for r in records for p in r.get("ports", [])}
+    open_ports = []
+    for port in sorted(ports):
+        with socket.socket() as probe:
+            probe.settimeout(.1)
+            if probe.connect_ex(("127.0.0.1", port)) == 0:
+                open_ports.append(port)
+                errors.append(f"port {port} still open after shutdown")
     first = min((w["start"] for w in stats if "start" in w), default=start)
     end = max((w["end"] for w in stats if "end" in w), default=now()) if not errors else now()
     measured = [r for r in records if not r["warmup"]]
@@ -399,7 +416,8 @@ def run_batch(batch, args, file):
                 boots=sum(s.get("boots", 0) for s in stats), restarts=sum(s.get("restarts", 0) for s in stats),
                 status="aborted" if errors else "completed", reason=" | ".join(errors) or None,
                 errors=dict(Counter(r["error_code"] for r in records if r["status"] == "failed")),
-                processes=stats)
+                kit_startup=args.kit_startup if isaac else None,
+                checked_ports=sorted(ports), open_ports=open_ports, processes=stats)
 
 
 def options(argv=None):
@@ -414,7 +432,11 @@ def options(argv=None):
     parser.add_argument("--repeats", type=int)
     parser.add_argument("--duration-s", type=float, default=7200, help="measured soak period")
     parser.add_argument("--timeout-s", type=float, default=60, help="per boot, activation or motion")
-    parser.add_argument("--startup-timeout-s", type=float, default=600, help="worker rendezvous")
+    parser.add_argument("--kit-startup", choices=("serial", "parallel"), default="serial",
+                        help="initialize Isaac plants one by one or simultaneously, before timing")
+    parser.add_argument("--isaac-reset", choices=("soft", "hard"), default="soft",
+                        help="reuse the active DACH physics view or stop and restart the World per lease")
+    parser.add_argument("--startup-timeout-s", type=float, default=600, help="per Kit initialization and rendezvous")
     parser.add_argument("--shutdown-timeout-s", type=float, default=30, help="Isaac process exit after reporting")
     parser.add_argument("--min-remaining-s", type=float, default=120, help="rotate guest before next lease")
     parser.add_argument("--ram-per-worker-mib", type=int, help="preflight budget per worker, default 1500 or 6000")
@@ -422,6 +444,9 @@ def options(argv=None):
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--keep-traces", action="store_true", help="also keep successful CSV traces")
     parser.add_argument("--render", action="store_true", help="agent waits with RGB rendering at up to 10 Hz")
+    render = parser.add_mutually_exclusive_group()
+    render.add_argument("--render-process", action="store_true", help="render MuJoCo RGB in a spawned process")
+    render.add_argument("--inline-render", action="store_true", help="render MuJoCo RGB on the physics thread")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
     if args.workers is None:
@@ -431,7 +456,7 @@ def options(argv=None):
     if args.repeats is None:
         args.repeats = 3 if args.matrix in ("timing", "lifecycle", "scaling") else 1
     if args.ram_per_worker_mib is None:
-        args.ram_per_worker_mib = 1500 if args.backend == "mujoco" else 6000
+        args.ram_per_worker_mib = (2200 if args.render_process else 1500) if args.backend == "mujoco" else 6000
     if args.matrix == "timing" and args.workers != [1]:
         parser.error("timing is a single-worker baseline")
     if args.matrix == "fault" and (args.warmup or (args.episodes_per_worker or 2) < 2):
@@ -440,6 +465,8 @@ def options(argv=None):
         parser.error("soak is controlled by --duration-s")
     if args.render and args.matrix != "agent_wait":
         parser.error("--render applies to agent_wait only")
+    if (args.inline_render or args.render_process) and not (args.render and args.backend == "mujoco"):
+        parser.error("MuJoCo render options require --render --backend mujoco")
     if (min(args.gpu_ids) < 0 or len(set(args.gpu_ids)) != len(args.gpu_ids) or
             min(args.workers) < 1 or len(set(args.workers)) != len(args.workers) or
             args.warmup < 0 or args.repeats < 1 or min(args.vram_per_worker_mib, args.ram_per_worker_mib) < 1 or

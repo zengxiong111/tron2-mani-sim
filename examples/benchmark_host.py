@@ -81,11 +81,14 @@ def manifest():
     total, free = _memory()
     os_info = platform.freedesktop_os_release()["PRETTY_NAME"] if platform.system() == "Linux" else platform.system()
     qemu = _command("qemu-system-aarch64", "--version")
+    thread_settings = {name: os.getenv(name) for name in
+                       ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")}
+    thread_settings["TRON2_ISAAC_THREADS"] = os.getenv("TRON2_ISAAC_THREADS", "4")
     return dict(host=f"{os_info} {platform.machine()}", kernel=platform.release(),
                 cpu=cpu, cpu_count=os.cpu_count(), load_avg=os.getloadavg(),
                 affinity=sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
                 total_ram_mib=total, free_ram_mib=free, gpus=_gpus(), cuda=_command("nvcc", "--version"),
-                firmware="V2.8.7", physics_dt=0.001, guest_vcpus=2, guest_memory_mib=1200,
+                thread_settings=thread_settings, firmware="V2.8.7", physics_dt=0.001, guest_vcpus=2, guest_memory_mib=1200,
                 guest_lifetime_s=int(os.getenv("HIL_VM_TIMEOUT", "1800")),
                 qemu=qemu.split("\n")[0], python=platform.python_version(),
                 packages={p: _installed(p) for p in ("numpy", "mujoco", "isaacsim")},

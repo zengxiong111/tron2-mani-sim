@@ -21,6 +21,7 @@ def config(matrix, *args):
 
 class _Pool:
     boots, restarts = 1, 0
+    ports = ()
 
     def __init__(self, *args, **kwargs):
         pass
@@ -34,7 +35,7 @@ class _Pool:
     @contextmanager
     def acquire(self, plant):
         runtime = SimpleNamespace(snapshot=lambda: SimpleNamespace(episode_id=1))
-        yield SimpleNamespace(setup_s=1, lease_wait_s=.01, boot_s=.5, ports=(), runtime=runtime)
+        yield SimpleNamespace(setup_s=1, lease_wait_s=.01, boot_s=.5, ports=self.ports, runtime=runtime)
 
 
 def _mock_kit(batch, worker, *args):
@@ -43,6 +44,24 @@ def _mock_kit(batch, worker, *args):
         raise AssertionError("mock Kit requires a spawned child")
     if batch["mode"] == "early" and worker == 0:
         os._exit(0)
+    if batch["mode"] == "late_exit" and worker == 1:
+        os._exit(2)
+    if batch["mode"] == "startup_hang" and worker == 1:
+        time.sleep(15)
+
+    def camera(*_, **kwargs):
+        time.sleep(.1)
+        (args[0].out / f"camera-{worker}").write_text(str(time.monotonic()))
+
+    def trajectory(*_, **kwargs):
+        if batch["mode"] == "overlap":
+            (args[0].out / f"trial-{worker}").touch()
+            deadline = time.monotonic() + 3
+            while not (args[0].out / f"trial-{1 - worker}").exists():
+                if time.monotonic() > deadline:
+                    raise TimeoutError("measured phases did not overlap")
+                time.sleep(.01)
+        return {"final_error_rad": .001}
 
     def close():
         if batch["mode"] == "hang":
@@ -51,7 +70,7 @@ def _mock_kit(batch, worker, *args):
 
     plant = SimpleNamespace(close=close, version="fake", time=0)
     with patch.object(bench, "VMPool", _Pool), patch.object(bench, "create_plant", return_value=plant), \
-            patch.object(bench, "trajectory", return_value={"final_error_rad": .001}):
+            patch.object(bench, "_camera", camera), patch.object(bench, "trajectory", trajectory):
         bench._worker(batch, worker, *args)
 
 
@@ -186,6 +205,61 @@ class BenchmarkTests(unittest.TestCase):
                 self.assertEqual(len(output.getvalue().splitlines()), 0 if mode == "early" else 2)
                 if mode == "hang":
                     self.assertIn("watchdog timeout", b["reason"])
+
+    def test_aborted_batch_probes_all_known_ports(self):
+        args = config("scaling", "--workers", "1")
+        plant = SimpleNamespace(close=lambda: None, version="fake", time=0)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(bench, "VMPool", _Pool), \
+                patch.object(_Pool, "ports", (12001, 12002)), patch.object(bench.socket, "socket") as socket, \
+                patch.object(bench, "create_plant", return_value=plant), \
+                patch.object(bench, "trajectory", side_effect=RuntimeError("failed warmup")):
+            args.out = Path(tmp)
+            socket.return_value.__enter__.return_value.connect_ex.side_effect = [0, 1]
+            result = bench.run_batch(bench.plan(args, "test")[0], args, io.StringIO())
+        self.assertEqual(result["status"], "aborted")
+        self.assertEqual(result["checked_ports"], [12001, 12002])
+        self.assertEqual(result["open_ports"], [12001])
+
+    def test_kit_startup_order_does_not_serialize_measurement(self):
+        for order in ("serial", "parallel"):
+            with self.subTest(order=order), tempfile.TemporaryDirectory() as tmp, \
+                    patch.object(bench, "_worker", _mock_kit):
+                args = bench.options(["--backend", "isaac", "--matrix", "scaling", "--workers", "2",
+                                      "--episodes-per-worker", "1", "--warmup", "0", "--kit-startup", order])
+                args.out, args.render = Path(tmp), True  # fake the camera independently of workload
+                batch = dict(bench.plan(args, "test")[0], mode="overlap")
+                output = io.StringIO()
+                result = bench.run_batch(batch, args, output)
+                self.assertEqual(result["status"], "completed", result["reason"])
+                self.assertEqual(result["errors"], {})
+                first, second = result["processes"]
+                self.assertEqual(first["ready_at"] <= second["launched_at"], order == "serial")
+                processes = result["processes"]
+                for i, worker in enumerate(processes):
+                    self.assertGreaterEqual(worker["ready_at"], float((args.out / f"camera-{i}").read_text()))
+                    self.assertAlmostEqual(worker["startup_s"], worker["ready_at"] - worker["launched_at"])
+                self.assertGreaterEqual(min(s["start"] for s in processes), max(s["ready_at"] for s in processes))
+                measured = [json.loads(line) for line in output.getvalue().splitlines()]
+                metrics = summarize([result], measured)["cells"][0]["metrics"]
+                self.assertEqual(metrics["worker_startup_s"]["n"], 2)
+                self.assertAlmostEqual(metrics["all_ready_s"]["max"],
+                                       max(s["ready_at"] for s in processes) - first["launched_at"])
+
+    def test_kit_startup_crash_and_timeout_abort_waiting_peer(self):
+        args = bench.options(["--backend", "isaac", "--matrix", "scaling", "--workers", "3",
+                              "--startup-timeout-s", "2", "--shutdown-timeout-s", "1"])
+        self.assertEqual(args.kit_startup, "serial")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(bench, "_worker", _mock_kit):
+            args.out = Path(tmp)
+            for mode, expected in (("late_exit", "early_exit"), ("startup_hang", "timeout")):
+                result = bench.run_batch(dict(bench.plan(args, "test")[0], mode=mode), args, io.StringIO())
+                self.assertEqual((result["status"], result["attempts"], result["boots"]), ("aborted", 0, 0))
+                first, fault, last = result["processes"]
+                self.assertEqual(first["startup_status"], "ready")
+                self.assertEqual(fault["startup_status"], expected)
+                self.assertIsNotNone(fault["exitcode"])
+                self.assertEqual(last["startup_status"], "not_started")
+                self.assertNotIn("start", first)
 
 
 if __name__ == "__main__":

@@ -20,7 +20,7 @@ python -m examples.benchmark_report --input results/parallel/mj --output results
   --workers 1 2 4 --gpu-ids 0 --out results/parallel/isaac
 ```
 
-Each MuJoCo worker owns its plant in one thread. Each Isaac worker starts a separate Python process with a single Kit, CPU PhysX and one requested RTX GPU. GPU IDs are distributed round-robin. Check the Kit log against the GPU mapping in `batches.jsonl`. Each worker flushes measurements before closing Kit. A missed worker verdict or a shutdown exceeding `--shutdown-timeout-s` (30 seconds by default) aborts that batch. Shared-world throughput is outside this experiment.
+Each MuJoCo worker owns its plant in one thread. Each Isaac worker starts a separate Python process with a single Kit, CPU PhysX and one requested RTX GPU. GPU IDs are distributed round-robin. Check the Kit log against the GPU mapping in `batches.jsonl`. Kit startup is serialized by default. Each ready worker waits for its peers before creating a guest. `--kit-startup parallel` launches all Kits together. `--startup-timeout-s` limits each initialization. Per-worker and all-ready times are logged separately. The fixed-base Isaac benchmark defaults to `--isaac-reset soft` after the initial full World reset. Use `--isaac-reset hard` to repeat the original stop/play cycle. Each worker flushes measurements before closing Kit. A missed worker verdict or a shutdown exceeding `--shutdown-timeout-s` (30 seconds by default) aborts that batch. Shared-world throughput is outside this experiment.
 
 | Matrix | Workload | Default sample |
 |---|---|---|
@@ -42,9 +42,9 @@ HIL_VM_TIMEOUT=45 python -m examples.parallel_benchmark --backend mujoco --matri
   --duration-s 65 --min-remaining-s 20 --workers 1
 ```
 
-The seed labels attempts for comparison. The scene and wait sequence are fixed. `--render` requests 320 × 240 RGB readbacks up to 10 times per wall second during the wait, on the physics thread. Isaac uses a dedicated [camera sensor](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/sensors/isaacsim_sensors_camera.html). Render calls add real latency. The benchmark keeps the original stream watchdogs enabled.
+The seed labels attempts for comparison. The scene and wait sequence are fixed. `--render` requests 320 × 240 RGB readbacks up to 10 times per wall second during the wait. MuJoCo uses a single pending snapshot and a dedicated GL thread by default. Select `--render-process` for a separate interpreter or `--inline-render` for a synchronous comparison. Waits continue ticking while an outstanding image finishes. The final frame can extend the measured wait. Isaac stays on its owner thread and uses a dedicated [camera sensor](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/sensors/isaacsim_sensors_camera.html). Render calls add real latency. The benchmark keeps the original stream watchdogs enabled.
 
-Each guest is configured for 2 vCPUs and 1200 MiB. Before each batch the runner checks available memory against configurable budgets of 1500 MiB per MuJoCo worker, 6000 MiB per Isaac worker and 2048 MiB VRAM per Isaac worker. These are preflight estimates. Inspect the single-worker `resources.csv` before expanding. Adjust `--ram-per-worker-mib` and `--vram-per-worker-mib` for the host. First check that a guest can finish one attempt in the remaining lifetime. The pool rotates guests **between** leases when the margin falls below `--min-remaining-s`, default 120. A failed warmup, repeated worker failures, resource failure or aborted batch stops expansion and records skipped cells.
+Each guest is configured for 2 vCPUs and 1200 MiB. Before each batch the runner checks available memory against configurable budgets of 1500 MiB per MuJoCo worker (2200 MiB for process rendering), 6000 MiB per Isaac worker and 2048 MiB VRAM per Isaac worker. These are preflight estimates. Inspect the single-worker `resources.csv` before expanding. Adjust `--ram-per-worker-mib` and `--vram-per-worker-mib` for the host. First check that a guest can finish one attempt in the remaining lifetime. The pool rotates guests **between** leases when the margin falls below `--min-remaining-s`, default 120. A failed warmup, repeated worker failures, resource failure or aborted batch stops expansion and records skipped cells.
 
 ## Read the results
 
@@ -55,6 +55,8 @@ Each guest is configured for 2 vCPUs and 1200 MiB. Before each batch the runner 
 * Scaling efficiency is throughput divided by worker count and by matching single-worker throughput. A candidate needs at least three complete batches with two warmups and ten measured episodes per worker, successful warmups and ≥99% valid measurements. Choose the smallest qualifying count within 95% of the highest measured qualifying rate. Require the soak and fault checks and inspect process cleanup before adopting it. The intentional fault is scored separately. A missing candidate means there is insufficient qualifying evidence.
 
 ## Recorded runs
+
+The [subsequent camera and multi-Kit tests](render_startup.md) include four-worker runs, changes to reset behavior and a retained failed batch. The original measurements below predate these changes.
 
 ### December 22, 2026 · Scope
 

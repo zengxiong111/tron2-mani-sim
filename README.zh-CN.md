@@ -224,6 +224,34 @@ Isaac 使用 `IsaacAdapter(articulation, dt=.001, limits=力矩范围, joint_lim
 独立进程完成 4/4 回合。样本量不足以推荐并发数。两种后端的复位记录、渲染时的轨迹拒绝和未完成的长测见
 [验证报告](validation/parallel_ubuntu.md#recorded-runs)。
 
+### 减少渲染抖动和启动阻塞
+
+MuJoCo 可用 `MuJoCoCamera` 把 RGB 读回移出物理线程。在物理线程创建相机、提交快照和关闭相机，
+独立线程持有 GL 上下文和自己的 `MjData`。相机忙时 `try_capture(data)` 返回 `None`，不会积压旧帧。
+`process=True` 改用独立进程，启动时复制模型，会增加内存开销。使用进程模式时在
+`if __name__ == "__main__":` 下启动，保持模型只读。每次更换回合时丢弃旧的观测和图像。
+在本机 Apple Silicon 长等待试验中，独立进程通过 10/10，独立线程通过 9/10。
+这两个样本量都不足以确认长期稳定性。
+
+独立模式下，每次反馈最多推进 12 步。长停顿后超出预算的墙钟时间记入
+`env.loop.discarded_wall_steps * plant.dt`，后续不追赶这部分时间。动作按实际完成的物理步插值。
+外部场景仍由宿主决定步进频率。原有 250 毫秒断流保护和轨迹拒绝条件保持不变。
+
+```bash
+# Apple Silicon 使用 USE_HVF=1。Ubuntu 无显示器时为 MuJoCo 设置 MUJOCO_GL=egl
+python -m examples.parallel_benchmark --backend mujoco --matrix agent_wait --render --render-process --episodes-per-worker 5
+
+# Ubuntu 单卡四路短测
+"$ISAAC_PYTHON" -m examples.parallel_benchmark --backend isaac --matrix scaling --workers 4 \
+  --gpu-ids 0 --kit-startup serial --isaac-reset soft --warmup 0 --episodes-per-worker 2 --repeats 1
+```
+
+Isaac 并行基准默认在前一个 Kit、场景和相机就绪后再启动下一个，全部就绪后同时开始计时。
+固定式 DACH 基准默认保留正在运行的物理世界，重新设置场景对象、关节和控制器会话。
+`--kit-startup parallel` 与 `--isaac-reset hard` 可分别复测同时启动和每轮停启 World。
+其他程序的 `create_plant()` 保持原有完整复位语义，DAM 仅支持完整复位。
+后续四路短测两批共完成 16/16 个控制回合。详见[启动与渲染实测](validation/render_startup.md)。
+
 ## 移动底盘版
 
 用 `--model dam` 选择带四轮独立转向和升降柱的 [DAM_TRON2A](https://github.com/limxdynamics/tron2-robot-description/tree/6c01fc07eb0d004bc9c79a3466bb0542fbe0daf7/tron2a/DAM_TRON2A)。默认仍为固定底座 `DACH_TRON2A`。两种型号共用 V2.8.7 Arm 虚拟机和原来的 16 通道协议。[宿主机控制器](tron2_sim/mobile.py)根据转角、轮速和升降位置反馈，计算另外 9 个执行器的力矩和推力。底盘控制增益和升降速度由仿真程序设定。页首 Ubuntu 徽章只覆盖 DACH。

@@ -63,7 +63,7 @@ class IsaacPlant:
     dt = 0.001
     warning_count = None
 
-    def __init__(self, xml, *, model=None):
+    def __init__(self, xml, *, model=None, soft_reset=False):
         xml = Path(xml).resolve()
         root = ET.parse(xml).getroot()
         joints = [x.get("joint") for x in root.findall("actuator/motor")]
@@ -77,12 +77,17 @@ class IsaacPlant:
             raise ValueError("expected joint ranges in radians")
         self.joint_limits, self.velocity_limits = arm_limits([ranges[k].split() for k in NAMES], xml)
         mobile = model == "dam"
+        if soft_reset and mobile:
+            raise ValueError("soft reset is limited to fixed-base DACH control trials")
+        self.soft_reset = soft_reset
         self.mobile = MobileBase(root, limits[len(NAMES):], self._mobile_state) if mobile else None
 
         from isaacsim import SimulationApp
 
-        config = {"headless": True, "disable_viewport_updates": True,
-                  "limit_cpu_threads": int(os.getenv("TRON2_ISAAC_THREADS", "4"))}
+        threads = int(os.getenv("TRON2_ISAAC_THREADS", "4"))
+        if threads < 1:
+            raise ValueError("TRON2_ISAAC_THREADS must be positive")
+        config = {"headless": True, "disable_viewport_updates": True, "limit_cpu_threads": threads}
         if "TRON2_ISAAC_GPU" in os.environ:
             config.update(active_gpu=int(os.environ["TRON2_ISAAC_GPU"]), multi_gpu=False)
         self.app = SimulationApp(config)
@@ -145,7 +150,10 @@ class IsaacPlant:
     def reset(self, *, initial=None):
         """Reset the existing World without importing another stage or starting Kit again."""
         validate_initial(self, initial)
-        self.world.reset()
+        # The initial World.reset() in __init__ creates the physics view.
+        # For the dedicated DACH benchmark we can reuse that view, avoiding
+        # a second stop/play and a concurrent RTX setup during activation.
+        self.world.reset(soft=self.soft_reset and self.world.is_playing())
         self._initialize_state(initial)
 
     def _initialize_state(self, initial=None):
@@ -201,5 +209,8 @@ class IsaacPlant:
         if self.app is not None:
             atexit.unregister(self.close)
             app, self.app = self.app, None
-            self.temp.cleanup()
-            app.close()
+            try:
+                if hasattr(self, "temp"):
+                    self.temp.cleanup()
+            finally:
+                app.close()

@@ -1,0 +1,132 @@
+{
+  "host": "Ubuntu 24.04.5 LTS x86_64",
+  "kernel": "7.0.0-44-generic",
+  "cpu": "Intel(R) Core(TM) i5-14600KF",
+  "cpu_count": 20,
+  "load_avg": [
+    0.2265625,
+    0.4619140625,
+    3.18896484375
+  ],
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "total_ram_mib": 47997.484375,
+  "free_ram_mib": 39804.92578125,
+  "gpus": {
+    "0": {
+      "name": "NVIDIA GeForce RTX 5080",
+      "driver": "580.196.07",
+      "free": 13655,
+      "used": 2177,
+      "util": 0
+    }
+  },
+  "cuda": "",
+  "firmware": "V2.8.7",
+  "physics_dt": 0.001,
+  "guest_vcpus": 2,
+  "guest_memory_mib": 1200,
+  "guest_lifetime_s": 1800,
+  "qemu": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)",
+  "python": "3.11.15",
+  "packages": {
+    "numpy": "1.26.0",
+    "mujoco": "3.14.0",
+    "isaacsim": "5.1.0.0"
+  },
+  "git_sha": "",
+  "dirty": false,
+  "acceleration": "tcg",
+  "run_id": "20261222T065940.358757Z",
+  "matrix": "scaling",
+  "plan": [
+    {
+      "run_id": "20261222T065940.358757Z",
+      "batch_id": "b0000",
+      "workers": 3,
+      "repeat": 0,
+      "warmup": 0,
+      "backend": "isaac",
+      "model": "DACH_TRON2A",
+      "workload": "scaling",
+      "clock": "sim",
+      "reuse": true,
+      "delay_ms": 0,
+      "render": false,
+      "gpu_ids": [
+        0
+      ],
+      "gpu_assignment": [
+        0,
+        0,
+        0
+      ],
+      "episodes": 2
+    }
+  ],
+  "options": {
+    "backend": "isaac",
+    "matrix": "scaling",
+    "workers": [
+      3
+    ],
+    "gpu_ids": [
+      0
+    ],
+    "warmup": 0,
+    "episodes_per_worker": 2,
+    "repeats": 1,
+    "duration_s": 7200,
+    "timeout_s": 60,
+    "startup_timeout_s": 80.0,
+    "shutdown_timeout_s": 30,
+    "min_remaining_s": 120,
+    "ram_per_worker_mib": 6000,
+    "vram_per_worker_mib": 2048,
+    "seed": 42,
+    "keep_traces": false,
+    "render": false,
+    "out": "results/parallel/kit3-original"
+  },
+  "command": [
+    "examples/parallel_benchmark.py",
+    "--backend",
+    "isaac",
+    "--gpu-ids",
+    "0",
+    "--out",
+    "results/parallel/kit3-original",
+    "--matrix",
+    "scaling",
+    "--workers",
+    "3",
+    "--episodes-per-worker",
+    "2",
+    "--warmup",
+    "0",
+    "--repeats",
+    "1",
+    "--startup-timeout-s",
+    "80"
+  ]
+}

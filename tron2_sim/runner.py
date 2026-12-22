@@ -73,6 +73,12 @@ class SimulationLoop(MotorCycle):
     def __init__(self, plant, bridge, rate=300):
         super().__init__(plant, bridge, rate)
         self.first_wall = None
+        self._discarded_wall_steps = 0
+
+    @property
+    def discarded_wall_steps(self):
+        """Wall-clock pacing slots beyond the per-exchange budget, in units of plant.dt."""
+        return self._discarded_wall_steps
 
     def tick(self, external_torque=None):
         if self.runtime is not None:
@@ -88,8 +94,14 @@ class SimulationLoop(MotorCycle):
             now = time.monotonic()
             if self.first_wall is None:
                 self.first_wall = now
-            target_steps = round((now - self.first_wall) / self.plant.dt)
-            for _ in range(min(12, max(0, target_steps - self.steps))):
+            # Round from the fixed origin so fractional steps survive normal
+            # 300 Hz pacing. Expire excess wall slots after a stall: carrying
+            # that debt into later exchanges bursts past Servo waypoints.
+            wall_steps = round((now - self.first_wall) / self.plant.dt)
+            due = max(0, wall_steps - self._discarded_wall_steps - self.steps)
+            count = min(12, due)
+            self._discarded_wall_steps += due - count
+            for _ in range(count):
                 effort = self.effort(self.plant.state())
                 external = np.zeros(16) if external_torque is None else external_torque(self.steps)
                 self.plant.step(effort, external)

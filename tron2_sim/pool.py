@@ -58,12 +58,12 @@ class _VM:
             self.started = time.monotonic()
             self.port, self.control_port = _ports()
             env = dict(os.environ, HIL_STATE_PORT=str(self.port), HIL_CONTROL_PORT=str(self.control_port),
-                       HIL_POOL=str(int(self.reuse)))
+                       HIL_POOL=str(int(self.reuse)), HIL_WATCH_OWNER="1")
             self.output = tempfile.TemporaryFile()
             try:
                 self.process = subprocess.Popen(
                     ["bash", "run_vm.sh"], cwd=self.runtime, env=env, start_new_session=True,
-                    stdout=self.output, stderr=subprocess.STDOUT,
+                    stdin=subprocess.PIPE, stdout=self.output, stderr=subprocess.STDOUT,
                 )
                 deadline = time.monotonic() + self.timeout
                 while self.process.poll() is None:
@@ -93,6 +93,8 @@ class _VM:
                 with suppress(ProcessLookupError):
                     os.killpg(self.process.pid, signal.SIGKILL)
                 self.process.wait()
+        if self.process is not None and self.process.stdin is not None:
+            self.process.stdin.close()
         self.process = None
         if hasattr(self, "output"):
             self.output.close()

@@ -55,7 +55,7 @@ def motor_subset(joints, *, name_map=None, fixed_head=False):
     return tuple(names.index(name) for name in selected)
 
 
-def create_plant(backend, xml=None, *, model=None):
+def create_plant(backend, xml=None, *, model=None, isaac_soft_reset=False):
     if model is not None and model not in MODEL_XML:
         raise ValueError(f"unknown robot model {model!r}")
     if xml is None:
@@ -65,9 +65,11 @@ def create_plant(backend, xml=None, *, model=None):
             raise FileNotFoundError(f"{xml} missing. Run runtime/prepare.py --model {model} "
                                     "with the firmware or pass --xml.")
     if backend == "mujoco":
+        if isaac_soft_reset:
+            raise ValueError("isaac_soft_reset requires the Isaac backend")
         from .mujoco import MuJoCoPlant
         return MuJoCoPlant(xml, model=model)
     if backend == "isaac":
         from .isaac import IsaacPlant
-        return IsaacPlant(xml, model=model)
+        return IsaacPlant(xml, model=model, soft_reset=isaac_soft_reset)
     raise ValueError(f"unknown simulation backend {backend!r}")

@@ -183,6 +183,7 @@ class MobileTests(unittest.TestCase):
     def test_isaac_effort_order_and_arm_feedback(self):
         # Exercise the adapter independently of Kit and the PhysX runtime.
         plant = IsaacPlant.__new__(IsaacPlant)
+        plant.soft_reset = False
         plant.robot, plant.world = Mock(), Mock()
         plant.indices = np.arange(25)[::-1]
         plant.qpos, plant.qvel = np.zeros(25), np.zeros(25)
@@ -203,7 +204,7 @@ class MobileTests(unittest.TestCase):
         np.testing.assert_array_equal(effort, np.ones(16))
         plant._initial_xyz = np.array([0., 0., 1.])
         plant.reset()
-        plant.world.reset.assert_called_once()
+        plant.world.reset.assert_called_once_with(soft=False)
         plant.robot.set_linear_velocity.assert_called_once()
         plant.robot.set_angular_velocity.assert_called_once()
         np.testing.assert_array_equal(plant.robot.set_joint_efforts.call_args.args[0], np.zeros(25))

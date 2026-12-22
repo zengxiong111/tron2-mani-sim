@@ -55,6 +55,18 @@ def _cell(batches, rows):
     rate = passed / n if n else None
     errors = Counter(r.get("error_code") or "tracking_error" for r in measured if not valid(r))
     setup = {key: distribution(r.get(key) for r in measured) for key in METRICS}
+    if any("wait_tick_max_ms" in r for r in measured):
+        for key in ("wait_tick_max_ms", "wait_tick_p95_ms", "motion_tick_max_ms", "discarded_wall_ms",
+                    "render_submit_max_ms", "render_observed_p95_ms", "rendered_frames", "skipped_frames"):
+            setup[key] = distribution(r.get(key) for r in measured)
+    workers = [w for b in batches for w in b.get("processes", []) if w.get("startup_status") == "ready"]
+    if workers:
+        setup["worker_startup_s"] = distribution(w.get("startup_s") for w in workers)
+        # Include serial launch offsets. Do not sum overlapping worker times.
+        setup["all_ready_s"] = distribution(
+            max(w["ready_at"] for w in b["processes"]) - min(w["launched_at"] for w in b["processes"])
+            for b in batches if len(b.get("processes", [])) == b["workers"]
+            and all(w.get("startup_status") == "ready" for w in b["processes"]))
     # A disposable guest and a replacement after rotation both start cold,
     # even when the worker has already executed other episodes.
     def first_activation(r):
@@ -174,6 +186,15 @@ def report(directory, output):
                      f"{c['clock']} | {c['delay_ms']} | {c['valid']}/{c['attempts']} | "
                      f"{c['warmup_valid']}/{c['warmup']} | " + " | ".join(rates) + " |")
     lines.append("")
+    options = manifest.get("options", {})
+    if "kit_startup" in options and options["backend"] == "isaac":
+        lines.extend([f"Kit startup order was **{options['kit_startup']}**. "
+                      "Worker and all-ready times are outside the episode rates.", ""])
+    if "inline_render" in options and options.get("render"):
+        mode = "physics thread" if options["backend"] == "isaac" or options["inline_render"] else "dedicated GL thread"
+        if options.get("render_process"):
+            mode = "dedicated GL process"
+        lines.extend([f"RGB capture runs on the {mode}. Tick gaps are measured on the physics thread.", ""])
     for c in summary["capacities"]:
         gpu = f"GPUs {c['gpu_ids']}. " if c["gpu_ids"] else ""
         lines.extend([f"{gpu}Maximum tested **{c['max_tested'] or '—'}**, "

@@ -4,6 +4,7 @@ from .client import ControllerClient, JointState, MotorBridge, MotorCommand, Mot
 from .client import ControllerFault, ControlRejected, EESample, JointSample
 from .adapters import IsaacAdapter, MuJoCoAdapter, SceneAdapter
 from .embedded import EmbeddedSession
+from .camera import MuJoCoCamera
 from .results import CompletionPolicy, FeedbackSnapshot, MotionResult
 from .reset import ResetSpec
 from .runtime import CancelRequest, ControlRuntime, HealthSnapshot, MotionHandle, UnsupportedClockMode
@@ -16,7 +17,7 @@ from .protocol import NAMES
 
 __all__ = [
     "ControllerFault", "ControlRejected", "EESample", "JointSample",
-    "IsaacAdapter", "MuJoCoAdapter", "SceneAdapter", "EmbeddedSession",
+    "IsaacAdapter", "MuJoCoAdapter", "MuJoCoCamera", "SceneAdapter", "EmbeddedSession",
     "CompletionPolicy", "FeedbackSnapshot", "MotionResult", "ResetSpec", "JointTrajectory",
     "CancelRequest", "ControlRuntime", "HealthSnapshot", "MotionHandle", "UnsupportedClockMode",
     "ControllerClient", "JointState", "MotorBridge", "MotorCommand", "MotorFeedback", "ServoStream", "NAMES",
