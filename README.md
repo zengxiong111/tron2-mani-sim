@@ -10,6 +10,9 @@ A reusable simulation bridge for the **official LimX Dynamics TRON 2 V2.8.7 dual
 
 The pinned source is LimX's [TRON 2 firmware release](https://www.limxdynamics.com/zh/documents/920624900388032512), main software **2.8.7**, released December 14, 2026. The adapter verifies the full official archive and each selected controller and model file. The default DACH_TRON2A and optional DAM_TRON2A share 14 arm joints and two head joints.
 
+**Pickup and training integration.** See the [P0 and P1 validation report (Chinese)](validation/pickup.zh-CN.md).
+After preparing the DACH model and guest, run `python -m examples.tron2_pickup --obstruct` for physical contact, a verified stop, a retreat and a lift. Add `--rgbd` for synchronized head and wrist cameras. The [Isaac Lab example](examples/embedded_isaac_lab.py) expects a host-provided scene.
+
 ## Supported scope
 
 | Component | Support |
@@ -316,7 +319,10 @@ finally:
   the MoveJ reference, and 12 mm plus 0.10 rad for each Cartesian arm. `get_joint_sample()` and
   `get_ee_sample()` expose independent counters and host receipt times. Only the benchmark can
   judge task success. A host can supply contact evidence via `report_blocked(action_id, reason)`.
-  After a timeout or obstruction, reset before new work. A controller fault ends the episode.
+  A timeout or obstruction on a stock Move requires reset. A confirmed ServoJ stop enters
+  `retreat_required`. Submit a same-group path with a fresh post-stop observation,
+  `retreat_from=result.action_id` and a path validator. Replan only after the retreat reaches
+  its target. An unconfirmed stop requires reset. A controller fault ends the episode.
   Release its lease and acquire another. Never replay outstanding actions automatically.
 * ServoJ uses one clock for both arms. Times start at zero and increase strictly. Supplying knot
   velocities enables cubic Hermite sampling. Position and available speed limits include interior

@@ -90,6 +90,9 @@ class _Action:
     missed: int = 0
     peak: float = 0.
     blocked: str | None = None
+    timed_out: str | None = None
+    retreat_from: str | None = None
+    stop_confirmed: bool = False
 
     @property
     def axes(self):
@@ -108,7 +111,11 @@ class ControlRuntime:
     """
 
     def __init__(self, controller, state, feedback, *, joint_limits, velocity_limits=None,
-                 max_observation_age_s=None, initial_fk=None):
+                 max_observation_age_s=None, initial_fk=None, stop_timeout_s=3.):
+        if not math.isfinite(stop_timeout_s) or stop_timeout_s <= 0:
+            raise ValueError("invalid stop timeout")
+        self._stop_timeout = stop_timeout_s
+        self._recovery = None
         self._owner = threading.get_ident()
         self._lock = threading.RLock()
         self._client = controller
@@ -140,6 +147,17 @@ class ControlRuntime:
             0 if fk is None else fk.count, None if fk is None else (now - fk.host_rx_ns) / 1e6,
             fb.receive_count, tuple(fb.command.positions),
         )
+
+    def _begin_handoff(self, state, fk):
+        """Rebase an idle, never-stepped standby lease at the physics handoff."""
+        with self._lock:
+            self._check_owner()
+            self._idle()
+            if self._frame.step_id or self._fk_pending is not None or self.health().command_age_ms > 250:
+                raise ControllerFault("invalid or stale standby session")
+            self._fk = fk
+            self._frame = self._sample(state, 0, 0.)
+            self._origin, self._exchanges = time.monotonic_ns(), 0
 
     def snapshot(self):
         with self._lock:
@@ -176,7 +194,17 @@ class ControlRuntime:
             self._feedback = feedback
             self._exchanges += 1
 
-    def _idle(self):
+    def _idle(self, retreat_from=None, observed=None, group=None):
+        if retreat_from is not None:
+            if (self._state != "retreat_required" or self._recovery is None
+                    or retreat_from != self._recovery[0] or group != self._recovery[2]):
+                raise RuntimeError("no matching confirmed stop")
+            if (observed is None or observed.step_id <= self._recovery[1]
+                    or not 0 <= (time.monotonic_ns() - observed.host_rx_ns) / 1e9 <= .25):
+                raise RuntimeError("fresh observation required after stop")
+            if self._action:
+                raise RuntimeError("BUSY")
+            return
         if self._state != "ready":
             raise RuntimeError(self._state)
         if self._action or self._legacy:
@@ -212,7 +240,7 @@ class ControlRuntime:
 
     def _submit(self, op, target, group, duration, policy, observed, **options):
         with self._lock:
-            self._idle()
+            self._idle(options.get("retreat_from"), observed, group)
             self._observation(observed)
             if policy is None:
                 policy = CompletionPolicy()
@@ -237,14 +265,15 @@ class ControlRuntime:
 
     def submit_trajectory(self, trajectory, *, clock="sim", rate_hz=40, hold_s=0.5, policy=None,
                           observed=None, path_validator=None, require_path_validator=False,
-                          start_tolerance_rad=0.02, max_step_rad=0.15):
+                          start_tolerance_rad=0.02, max_step_rad=0.15, retreat_from=None,
+                          acceleration_limits=None, jerk_limits=None):
         if not isinstance(trajectory, JointTrajectory):
             raise TypeError("expected a JointTrajectory")
         if (clock not in ("sim", "wall") or not all(map(math.isfinite, (rate_hz, hold_s, max_step_rad)))
                 or rate_hz <= 0 or hold_s < 0 or max_step_rad <= 0):
             raise ValueError("invalid trajectory clock, publication rate, hold or step limit")
         with self._lock:
-            self._idle()
+            self._idle(retreat_from, observed, trajectory.target_group)
             self._observation(observed)
             frame = self._frame
         if np.min(np.diff(trajectory.timestamps)) * rate_hz < 1 - 1e-9:
@@ -256,12 +285,13 @@ class ControlRuntime:
         if self._speeds is not None:
             speeds = np.minimum(np.asarray(self._speeds), rate_hz * max_step_rad)
         trajectory.validate(self._limits, start_q=frame.q, start_tolerance_rad=start_tolerance_rad,
+                            acceleration_limits=acceleration_limits, jerk_limits=jerk_limits,
                             velocity_limits=speeds, path_validator=path_validator,
-                            require_path_validator=require_path_validator)
+                            require_path_validator=require_path_validator or retreat_from is not None)
         return self._submit("servo_j", trajectory.positions[-1], trajectory.target_group,
                             trajectory.duration, policy, observed, path=trajectory, clock=clock,
                             rate=rate_hz, hold=hold_s, tolerance=start_tolerance_rad,
-                            max_step=max_step_rad, checked=path_validator is not None)
+                            max_step=max_step_rad, checked=path_validator is not None, retreat_from=retreat_from)
 
     def cancel(self, action_id):
         with self._lock:
@@ -280,6 +310,7 @@ class ControlRuntime:
             if self._action is None or self._action.handle.action_id != action_id:
                 raise RuntimeError("NOT_ACTIVE")
             self._action.blocked = str(reason) or "host_reported_contact"
+            self.cancel(action_id)
 
     def _publish(self, a):
         with self._client.servo_stream() as stream:
@@ -323,7 +354,10 @@ class ControlRuntime:
                     if final and final_at is None:
                         final_at = (self._frame.sim_time_s - sim0 if a.clock == "sim"
                                     else time.monotonic() - start)
-                        a.detector = CompletionDetector(a.op, a.group, a.target, self._frame, a.policy)
+                        # A hold must settle against a new motor reference as well
+                        # as measured q/dq. A jammed joint alone can look stationary.
+                        a.detector = CompletionDetector("move_j" if a.holding else a.op,
+                                                        a.group, a.target, self._frame, a.policy)
                     if final and progress >= final_at + a.hold:
                         return
                     slot, skipped = next_slot(start, time.monotonic(), a.rate, slot)
@@ -332,6 +366,8 @@ class ControlRuntime:
 
     def _start(self, a):
         try:
+            if a.retreat_from and (time.monotonic_ns() - a.observed.host_rx_ns) > 250_000_000:
+                raise RuntimeError("STALE_OBSERVATION")
             self._observation(a.observed)
         except RuntimeError as exc:
             self._finish("rejected", str(exc))
@@ -362,24 +398,37 @@ class ControlRuntime:
                 a.detector = CompletionDetector(a.op, a.group, a.target, frame, a.policy)
             elif a.path is not None and a.cancel_at is not None and not a.holding:
                 a.future = self._io.submit(self._publish, a)
-        if a.blocked:
-            self._state = "reset_required"
-            return self._finish("blocked", a.blocked)
         wall = time.monotonic() - a.wall >= a.policy.wall_timeout_s
-        if wall or frame.sim_time_s - a.start.sim_time_s >= a.policy.sim_timeout_s:
-            # A timed-out Move may still be active inside the stock controller.
-            self._state = "reset_required"
-            reason = "wall_timeout" if wall else "sim_timeout"
+        if not a.timed_out and (wall or frame.sim_time_s - a.start.sim_time_s >= a.policy.sim_timeout_s):
+            a.timed_out = "wall_timeout" if wall else "sim_timeout"
             if np.max(np.abs(np.subtract(frame.q[a.axes], a.start.q[a.axes]))) < 1e-5:
-                reason += ": no_progress"
-            return self._finish("timeout", reason)
+                a.timed_out += ": no_progress"
+        if a.blocked or a.timed_out:
+            if a.path is None or a.future is None:
+                # No stop acknowledgement is available for native Moves.
+                self._state = "reset_required"
+                return self._finish("blocked" if a.blocked else "timeout", a.blocked or a.timed_out)
+            self.cancel(a.handle.action_id)
+        if a.cancel_at is not None and time.monotonic() - a.cancel_at >= self._stop_timeout:
+            self._state = "reset_required"
+            return self._finish("blocked" if a.blocked else "timeout",
+                                (a.blocked or a.timed_out or "cancel") + ": stop_unconfirmed")
         if a.future is None:
             return self._start(a)
+        if a.cancel_at is not None and (not a.holding or not a.detector
+                or frame.command_seq <= a.detector.initial.command_seq):
+            return
         if a.detector and a.detector.update(frame) and a.future.done():
             if a.cancel_at is None:
                 self._finish("reached", "settled")
             elif a.holding:
-                self._finish("cancelled", "hold_confirmed")
+                a.stop_confirmed = True
+                if a.blocked or a.timed_out:
+                    self._state = "retreat_required"
+                    self._recovery = (a.handle.action_id, frame.step_id, a.group)
+                    self._finish("blocked" if a.blocked else "timeout", a.blocked or a.timed_out)
+                else:
+                    self._finish("cancelled", "hold_confirmed")
 
     def _advance(self, state, step, sim_time):
         with self._lock:
@@ -415,8 +464,15 @@ class ControlRuntime:
                 publish_hz=1000 / float(intervals.mean()) if len(intervals) else None,
                 unchecked=[] if a.checked else ["coupled_wrist_limits", "collisions"],
                 velocity_limits_checked=self._speeds is not None,
-                cancel_to_stable_s=time.monotonic() - a.cancel_at if status == "cancelled" else None,
+                cancel_to_stable_s=time.monotonic() - a.cancel_at if a.stop_confirmed else None,
+                stop_confirmed=a.stop_confirmed, retreat_from=a.retreat_from,
             )
+            if a.retreat_from is not None:
+                if status == "reached":
+                    self._state, self._recovery = "ready", None
+                elif self._state == "retreat_required" and (a.stamps or status != "rejected"):
+                    self._state = "reset_required"
+                    self._recovery = None
         result = MotionResult(
             self.episode_id, a.handle.action_id, a.op, a.group, status,
             accepted=a.accepted, published_frames=len(a.stamps), reached=status == "reached",

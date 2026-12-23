@@ -1,0 +1,90 @@
+{
+  "contact": {
+    "checks": {
+      "pinch": true,
+      "lift": true,
+      "carry": true,
+      "release": true,
+      "empty": true,
+      "slip": true,
+      "drop": true,
+      "distractor": true
+    },
+    "lift_m": 0.12979220267720915,
+    "travel_m": 0.1400010010561967
+  },
+  "timing": [
+    {
+      "mode": "realtime",
+      "wait_s": 0.5,
+      "wall_s": 0.5031673749908805,
+      "sim_s": 0.503,
+      "steps": 503,
+      "peak_feedback_age_ms": 0.616541,
+      "hold_drift_rad": 4.621933443207937e-06,
+      "command_start": 489,
+      "command_end": 640,
+      "status": "passed"
+    },
+    {
+      "mode": "realtime",
+      "wait_s": 5.0,
+      "wall_s": 5.007995041552931,
+      "sim_s": 5.006,
+      "steps": 5006,
+      "peak_feedback_age_ms": 4.659292,
+      "hold_drift_rad": 0.00025624113583003205,
+      "command_start": 1168,
+      "command_end": 2670,
+      "status": "passed"
+    },
+    {
+      "mode": "realtime",
+      "wait_s": 15.0,
+      "wall_s": 15.008850167039782,
+      "sim_s": 15.008000000000001,
+      "steps": 15008,
+      "peak_feedback_age_ms": 11.728375,
+      "hold_drift_rad": 0.0002658524608565582,
+      "command_start": 3195,
+      "command_end": 7689,
+      "status": "passed"
+    },
+    {
+      "mode": "continuous",
+      "wait_s": 0.5,
+      "wall_s": 0.5275465003214777,
+      "sim_s": 0.508,
+      "steps": 508,
+      "peak_feedback_age_ms": 18.697917,
+      "hold_drift_rad": 4.324684760206865e-06,
+      "command_start": 479,
+      "command_end": 624,
+      "status": "passed"
+    },
+    {
+      "mode": "continuous",
+      "wait_s": 5.0,
+      "wall_s": 5.011286791879684,
+      "sim_s": 5.016,
+      "steps": 5016,
+      "peak_feedback_age_ms": 6.039625,
+      "hold_drift_rad": 0.00026297297163675737,
+      "command_start": 1147,
+      "command_end": 2645,
+      "status": "passed"
+    },
+    {
+      "mode": "continuous",
+      "wait_s": 15.0,
+      "wall_s": 15.008947332855314,
+      "sim_s": 14.956999999999999,
+      "steps": 14957,
+      "peak_feedback_age_ms": 36.789542,
+      "hold_drift_rad": 0.00026531878351303273,
+      "command_start": 3170,
+      "command_end": 7636,
+      "status": "passed"
+    }
+  ]
+}

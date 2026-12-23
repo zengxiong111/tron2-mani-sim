@@ -261,9 +261,13 @@ class VMPool:
     reuse=False runs the original one-boot-per-episode launcher for comparison.
     """
 
-    def __init__(self, size=1, *, runtime="runtime", reuse=True, timeout=45, min_remaining_s=0):
+    def __init__(self, size=1, *, runtime="runtime", reuse=True, timeout=45, min_remaining_s=0,
+                 boot_parallelism=None):
         if type(size) is not int or size <= 0 or not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("expected a positive pool size and timeout")
+        if boot_parallelism is not None and (type(boot_parallelism) is not int or boot_parallelism <= 0):
+            raise ValueError("boot_parallelism must be positive")
+        self._boot_parallelism = min(size, boot_parallelism or size)
         self._workers = [_VM(Path(runtime).resolve(), reuse, timeout) for _ in range(size)]
         if not math.isfinite(min_remaining_s) or not 0 <= min_remaining_s < self._workers[0].lifetime:
             raise ValueError("expected min_remaining_s below the configured VM lifetime")
@@ -288,7 +292,7 @@ class VMPool:
         self._open = True
         try:
             if self._workers[0].reuse:
-                with ThreadPoolExecutor(len(self._workers)) as executor:
+                with ThreadPoolExecutor(self._boot_parallelism) as executor:
                     list(executor.map(_VM.start, self._workers))
         except BaseException:
             self.close()

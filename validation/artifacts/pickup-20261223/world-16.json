@@ -1,0 +1,519 @@
+{
+  "size": 16,
+  "passed": true,
+  "backend": "MuJoCo",
+  "version": "3.3.7",
+  "firmware": "2.8.7",
+  "boot_s": 13.679214790929109,
+  "wall_s": 1.8885105000808835,
+  "rtf": 0.264758919782829,
+  "before_reset": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 551,
+      "exchanges": 291,
+      "setup_s": 3.5560177080333233,
+      "episode_id": 266923627511824,
+      "command_age_ms": 7.608416024595499
+    },
+    "1": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 595,
+      "exchanges": 324,
+      "setup_s": 3.291300042066723,
+      "episode_id": 266923627511810,
+      "command_age_ms": 19.765250384807587
+    },
+    "2": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 586,
+      "exchanges": 325,
+      "setup_s": 3.3912622500211,
+      "episode_id": 266923627511813,
+      "command_age_ms": 14.175791293382645
+    },
+    "3": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 584,
+      "exchanges": 317,
+      "setup_s": 3.4008845831267536,
+      "episode_id": 266923627511814,
+      "command_age_ms": 22.836666088551283
+    },
+    "4": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 551,
+      "exchanges": 301,
+      "setup_s": 3.549247750081122,
+      "episode_id": 266923627511823,
+      "command_age_ms": 10.875000152736902
+    },
+    "5": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 583,
+      "exchanges": 320,
+      "setup_s": 3.4044761662371457,
+      "episode_id": 266923627511815,
+      "command_age_ms": 10.826333425939083
+    },
+    "6": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 595,
+      "exchanges": 335,
+      "setup_s": 3.164999125059694,
+      "episode_id": 266923627511809,
+      "command_age_ms": 17.086791340261698
+    },
+    "7": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 552,
+      "exchanges": 300,
+      "setup_s": 3.5441819997504354,
+      "episode_id": 266923627511822,
+      "command_age_ms": 16.256583388894796
+    },
+    "8": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 552,
+      "exchanges": 293,
+      "setup_s": 3.537474208045751,
+      "episode_id": 266923627511820,
+      "command_age_ms": 19.625000189989805
+    },
+    "9": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 559,
+      "exchanges": 309,
+      "setup_s": 3.484735416714102,
+      "episode_id": 266923627511818,
+      "command_age_ms": 10.708291083574295
+    },
+    "10": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 576,
+      "exchanges": 308,
+      "setup_s": 3.4329492077231407,
+      "episode_id": 266923627511816,
+      "command_age_ms": 7.387250196188688
+    },
+    "11": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 552,
+      "exchanges": 296,
+      "setup_s": 3.5415066671557724,
+      "episode_id": 266923627511821,
+      "command_age_ms": 19.572333432734013
+    },
+    "12": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 558,
+      "exchanges": 305,
+      "setup_s": 3.4868059582076967,
+      "episode_id": 266923627511819,
+      "command_age_ms": 14.020250178873539
+    },
+    "13": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 567,
+      "exchanges": 306,
+      "setup_s": 3.4578427500091493,
+      "episode_id": 266923627511817,
+      "command_age_ms": 16.98479102924466
+    },
+    "14": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 594,
+      "exchanges": 333,
+      "setup_s": 3.3128778748214245,
+      "episode_id": 266923627511812,
+      "command_age_ms": 19.5053331553936
+    },
+    "15": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 595,
+      "exchanges": 326,
+      "setup_s": 3.286520834080875,
+      "episode_id": 266923627511811,
+      "command_age_ms": 10.42216643691063
+    }
+  },
+  "exchange_hz": [
+    145.617405880572,
+    141.38126316404626,
+    147.20595939926915,
+    144.02885236187484,
+    147.73547723883485,
+    147.20595939926915,
+    146.67644155970342,
+    146.67644155970342,
+    143.49933452230914,
+    150.38306643666343,
+    142.4402988431777,
+    144.02885236187484,
+    145.617405880572,
+    144.02885236187484,
+    147.73547723883485,
+    142.4402988431777
+  ],
+  "max_arm_drift_rad": 3.2127743011189376e-06,
+  "reset_isolated": true,
+  "injected": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 2,
+      "steps": 63,
+      "exchanges": 54,
+      "setup_s": 3.072586292400956,
+      "episode_id": 266923627511825,
+      "command_age_ms": 17.30154175311327
+    },
+    "1": {
+      "state": "fault",
+      "error": "ControllerFault: stale motor command",
+      "generation": 1,
+      "steps": 1306,
+      "exchanges": 851,
+      "setup_s": 3.291300042066723,
+      "episode_id": 266923627511810,
+      "command_age_ms": null
+    },
+    "2": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1298,
+      "exchanges": 899,
+      "setup_s": 3.3912622500211,
+      "episode_id": 266923627511813,
+      "command_age_ms": 11.44695794209838
+    },
+    "3": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1296,
+      "exchanges": 873,
+      "setup_s": 3.4008845831267536,
+      "episode_id": 266923627511814,
+      "command_age_ms": 11.401041876524687
+    },
+    "4": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1263,
+      "exchanges": 883,
+      "setup_s": 3.549247750081122,
+      "episode_id": 266923627511823,
+      "command_age_ms": 11.369124986231327
+    },
+    "5": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1295,
+      "exchanges": 887,
+      "setup_s": 3.4044761662371457,
+      "episode_id": 266923627511815,
+      "command_age_ms": 11.33937481790781
+    },
+    "6": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1307,
+      "exchanges": 904,
+      "setup_s": 3.164999125059694,
+      "episode_id": 266923627511809,
+      "command_age_ms": 11.310041882097721
+    },
+    "7": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1264,
+      "exchanges": 884,
+      "setup_s": 3.5441819997504354,
+      "episode_id": 266923627511822,
+      "command_age_ms": 11.28279184922576
+    },
+    "8": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1264,
+      "exchanges": 878,
+      "setup_s": 3.537474208045751,
+      "episode_id": 266923627511820,
+      "command_age_ms": 11.254666838794947
+    },
+    "9": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1271,
+      "exchanges": 880,
+      "setup_s": 3.484735416714102,
+      "episode_id": 266923627511818,
+      "command_age_ms": 11.227499693632126
+    },
+    "10": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1288,
+      "exchanges": 873,
+      "setup_s": 3.4329492077231407,
+      "episode_id": 266923627511816,
+      "command_age_ms": 11.200124863535166
+    },
+    "11": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1264,
+      "exchanges": 869,
+      "setup_s": 3.5415066671557724,
+      "episode_id": 266923627511821,
+      "command_age_ms": 11.172124650329351
+    },
+    "12": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1270,
+      "exchanges": 881,
+      "setup_s": 3.4868059582076967,
+      "episode_id": 266923627511819,
+      "command_age_ms": 11.14487461745739
+    },
+    "13": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1279,
+      "exchanges": 880,
+      "setup_s": 3.4578427500091493,
+      "episode_id": 266923627511817,
+      "command_age_ms": 11.11829187721014
+    },
+    "14": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1306,
+      "exchanges": 910,
+      "setup_s": 3.3128778748214245,
+      "episode_id": 266923627511812,
+      "command_age_ms": 11.091957800090313
+    },
+    "15": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1307,
+      "exchanges": 904,
+      "setup_s": 3.286520834080875,
+      "episode_id": 266923627511811,
+      "command_age_ms": 16.72308286651969
+    }
+  },
+  "healthy_steps_during_stall": 42,
+  "status": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 2,
+      "steps": 1088,
+      "exchanges": 761,
+      "setup_s": 3.072586292400956,
+      "episode_id": 266923627511825,
+      "command_age_ms": 10.59358287602663
+    },
+    "1": {
+      "state": "ready",
+      "error": null,
+      "generation": 2,
+      "steps": 21,
+      "exchanges": 11,
+      "setup_s": 4.6414357079193,
+      "episode_id": 266923627511826,
+      "command_age_ms": 21.299332845956087
+    },
+    "2": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2323,
+      "exchanges": 1621,
+      "setup_s": 3.3912622500211,
+      "episode_id": 266923627511813,
+      "command_age_ms": 10.486333165317774
+    },
+    "3": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2321,
+      "exchanges": 1612,
+      "setup_s": 3.4008845831267536,
+      "episode_id": 266923627511814,
+      "command_age_ms": 10.455207899212837
+    },
+    "4": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2288,
+      "exchanges": 1621,
+      "setup_s": 3.549247750081122,
+      "episode_id": 266923627511823,
+      "command_age_ms": 10.425915941596031
+    },
+    "5": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2320,
+      "exchanges": 1620,
+      "setup_s": 3.4044761662371457,
+      "episode_id": 266923627511815,
+      "command_age_ms": 10.397457983344793
+    },
+    "6": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2332,
+      "exchanges": 1629,
+      "setup_s": 3.164999125059694,
+      "episode_id": 266923627511809,
+      "command_age_ms": 10.369624942541122
+    },
+    "7": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2289,
+      "exchanges": 1619,
+      "setup_s": 3.5441819997504354,
+      "episode_id": 266923627511822,
+      "command_age_ms": 10.342250112444162
+    },
+    "8": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2289,
+      "exchanges": 1620,
+      "setup_s": 3.537474208045751,
+      "episode_id": 266923627511820,
+      "command_age_ms": 10.314332786947489
+    },
+    "9": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2296,
+      "exchanges": 1614,
+      "setup_s": 3.484735416714102,
+      "episode_id": 266923627511818,
+      "command_age_ms": 10.288124904036522
+    },
+    "10": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2313,
+      "exchanges": 1609,
+      "setup_s": 3.4329492077231407,
+      "episode_id": 266923627511816,
+      "command_age_ms": 10.2033750154078
+    },
+    "11": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2289,
+      "exchanges": 1600,
+      "setup_s": 3.5415066671557724,
+      "episode_id": 266923627511821,
+      "command_age_ms": 10.138125158846378
+    },
+    "12": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2295,
+      "exchanges": 1609,
+      "setup_s": 3.4868059582076967,
+      "episode_id": 266923627511819,
+      "command_age_ms": 10.102583095431328
+    },
+    "13": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2304,
+      "exchanges": 1609,
+      "setup_s": 3.4578427500091493,
+      "episode_id": 266923627511817,
+      "command_age_ms": 10.072332806885242
+    },
+    "14": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2331,
+      "exchanges": 1653,
+      "setup_s": 3.3128778748214245,
+      "episode_id": 266923627511812,
+      "command_age_ms": 10.041915811598301
+    },
+    "15": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2332,
+      "exchanges": 1639,
+      "setup_s": 3.286520834080875,
+      "episode_id": 266923627511811,
+      "command_age_ms": 10.011333040893078
+    }
+  },
+  "steps": 3539,
+  "writes": 3539
+}

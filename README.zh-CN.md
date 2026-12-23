@@ -8,6 +8,8 @@
 
 TRON2-Mani-Sim 让 Benchmark 通过同一套 Python 接口在 MuJoCo 和 Isaac Sim 中控制 TRON 2 双臂。控制器来自逐际动力 [TRON 2 固件版本记录](https://www.limxdynamics.com/zh/documents/920624900388032512) 中 2026-12-14 发布的 **主控软件 V2.8.7**。原版 ARM64 双臂运控插件运行在隔离的 QEMU 虚拟机中，仿真器在宿主机上运行。
 
+**抓取与训练接入**　见 [P0、P1 实测与复现](validation/pickup.zh-CN.md)。准备好 DACH 模型和原厂镜像后，可用 `python -m examples.tron2_pickup --obstruct` 运行接触、停止确认、后撤和提起。加 `--rgbd` 可同时采集三路 RGB-D。Isaac Lab 示例需要宿主提供机器人和场景。
+
 ## 仿真控制器的工作原理
 
 以“左臂末端沿基座 X 轴前进 2 cm”为例。Benchmark 读取当前末端位姿，将左臂的 `x` 加上 `0.02`，再调用 `move_l`。**官方 Arm 插件负责规划轨迹并生成关节指令，适配层逐步计算电机力矩，物理引擎决定机械臂实际怎么动。** 新的关节状态传回插件，下一轮控制就在这个实测状态上继续。
@@ -184,7 +186,9 @@ finally:
 - **到位与故障**按新测量判定。默认要求持续稳定 0.4 秒仿真时间，受控轴速度低于 0.03 rad/s，关节误差低于
   0.03 rad，MoveJ 参考角误差低于 0.002 rad。笛卡尔动作逐臂检查位置 12 mm 和姿态 0.10 rad。
   `get_joint_sample()` 与 `get_ee_sample()` 各自保留计数和宿主接收时刻。宿主确认接触受阻后可用
-  `report_blocked(action_id, reason)` 报告。受阻或超时后先重置，断流等 `controller_fault` 需释放租约再获取新实例。
+  `report_blocked(action_id, reason)` 报告。原厂 Move 受阻或超时仍需重置。ServoJ 确认停止后进入
+  `retreat_required`，要求获取停止后的新观测，以 `retreat_from=原动作ID` 和有效 `path_validator` 提交同组后撤轨迹。
+  后撤到位才可再次规划。无法确认停止时进入 `reset_required`。断流等 `controller_fault` 需释放租约再获取新实例。
   到位结果与 Benchmark 任务成败分别记录。
 
 ### 把控制器接入宿主已有的世界

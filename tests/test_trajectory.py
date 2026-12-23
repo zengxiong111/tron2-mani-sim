@@ -120,6 +120,69 @@ class TrajectoryTests(unittest.TestCase):
             path.validate(self.limits, start_q=self.start, start_tolerance_rad=np.nan)
 
 
+class DynamicsTests(unittest.TestCase):
+    def setUp(self):
+        self.limits = np.tile([-2., 2.], (16, 1))
+        self.start = np.zeros(16)
+        self.target = np.zeros(7)
+        self.target[-1] = 1.
+
+    def test_rest_to_rest_derivatives_and_right_arm_selection(self):
+        path = JointTrajectory.rest_to_rest(self.start, self.target, 3., target_group=1)
+        np.testing.assert_allclose(path.sample(1.5), .5 * self.target, atol=1e-14)
+        accel = np.full(16, .1)
+        jerk = np.full(14, .1)
+        accel[13], jerk[13] = 1., 2.
+        path.validate(self.limits, start_q=self.start, acceleration_limits=accel,
+                      jerk_limits=jerk, velocity_limits=np.full(7, .75))
+        for what, allowed, reason in (("acceleration_limits", accel, "ACCELERATION_LIMIT"),
+                                      ("jerk_limits", jerk, "JERK_LIMIT")):
+            with self.subTest(limit=what), self.assertRaisesRegex(ValueError, reason):
+                path.validate(self.limits, start_q=self.start, **{what: allowed * .999})
+
+    def test_decimal_knots_at_analytic_limits(self):
+        start = np.linspace(-.6, .6, 14)
+        end = np.linspace(.59, -.59, 14)
+        duration = 1.7
+        path = JointTrajectory.rest_to_rest(start, end, duration)
+        d = np.abs(end - start)
+        path.validate(self.limits, start_q=start, velocity_limits=2.25 * d / duration,
+                      acceleration_limits=9 * d / duration**2, jerk_limits=54 * d / duration**3)
+        with self.assertRaisesRegex(ValueError, "VELOCITY_LIMIT"):
+            path.validate(self.limits, start_q=start, velocity_limits=2.249999 * d / duration)
+
+    def test_velocity_jumps_at_interior_or_held_endpoint(self):
+        q = np.stack((self.start[:7], self.target, self.start[:7]))
+        for v in (None, np.ones_like(q)):
+            path = JointTrajectory(q, [0., .4, 1.], v, target_group=0)
+            for what in ("acceleration_limits", "jerk_limits"):
+                with self.assertRaisesRegex(ValueError, "VELOCITY_DISCONTINUITY"):
+                    path.validate(self.limits, start_q=self.start, **{what: np.full(7, 1e5)})
+        stationary = JointTrajectory(np.zeros_like(q), [0., .4, 1.], target_group=0)
+        stationary.validate(self.limits, start_q=self.start, jerk_limits=np.ones(7))
+
+    def test_jerk_rejects_acceleration_jump_even_if_segments_pass(self):
+        # In the first case only the boundary holds are discontinuous.
+        # In the second the outside accelerations are both zero but the
+        # middle knot jumps from +1.5 to -1.5 rad/s².
+        for q, v in (([0., .5], [0., 0.]), ([0., .25, .5], [0., .75, 0.])):
+            path = JointTrajectory(np.outer(q, self.target), np.arange(len(q)),
+                                   np.outer(v, self.target), 0)
+            path.validate(self.limits, start_q=self.start, acceleration_limits=np.full(7, 3.))
+            with self.assertRaisesRegex(ValueError, "ACCELERATION_DISCONTINUITY"):
+                path.validate(self.limits, start_q=self.start, jerk_limits=np.full(7, 1e5))
+
+    def test_invalid_limits_and_duration(self):
+        for duration in (0., -1., np.inf):
+            with self.assertRaises(ValueError):
+                JointTrajectory.rest_to_rest(self.start, self.target, duration, target_group=0)
+        path = JointTrajectory.rest_to_rest(self.start, self.target, 2., target_group=0)
+        for what in ("acceleration_limits", "jerk_limits"):
+            for bad in (np.ones(6), np.zeros(7), np.full(7, np.nan), np.full(7, np.inf)):
+                with self.assertRaises(ValueError):
+                    path.validate(self.limits, start_q=self.start, **{what: bad})
+
+
 class PublicationTests(unittest.TestCase):
     def setUp(self):
         from contextlib import nullcontext
@@ -194,3 +257,10 @@ class PublicationTests(unittest.TestCase):
                 self.runtime.submit_trajectory(JointTrajectory(q, times))
             self.runtime.hold()
             self.assertEqual(self.sent, [])
+
+    def test_runtime_checks_jerk_before_publication(self):
+        path = JointTrajectory.rest_to_rest(self.q[0], self.q[-1], 1.)
+        with self.assertRaisesRegex(ValueError, "JERK_LIMIT"):
+            self.runtime.submit_trajectory(path, jerk_limits=np.ones(14))
+        self.runtime.hold()
+        self.assertEqual(self.sent, [])
