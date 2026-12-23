@@ -9,7 +9,9 @@ from xml.etree import ElementTree as ET
 
 import numpy as np
 
-from examples.verify_isaac_lab import _CheckedScene, _model, _validate, FINGERS, NAMES
+from examples.verify_isaac_lab import _CheckedScene, _validate
+from tron2_sim.backends.lab_model import FINGERS, prepare_model
+from tron2_sim.protocol import NAMES
 
 
 class LabVerificationTests(unittest.TestCase):
@@ -27,7 +29,7 @@ class LabVerificationTests(unittest.TestCase):
             ET.ElementTree(root).write(xml)
             source = Path(tmp) / "import.xml"
             for fixed, n in ((False, 16), (True, 14)):
-                names, pos, _, tau = _model(xml, source, fixed)
+                names, pos, _, tau = prepare_model(xml, source, fixed)
                 self.assertEqual(names, NAMES[:n])
                 np.testing.assert_array_equal(pos[:, 1], np.arange(n) + 1)
                 np.testing.assert_array_equal(tau[:, 1], np.arange(n) + 10)
@@ -36,6 +38,14 @@ class LabVerificationTests(unittest.TestCase):
                                  set(names + FINGERS))
                 self.assertEqual({m.get("joint") for m in imported.findall("actuator/motor")},
                                  set(names + FINGERS))
+
+    def test_preparation_cannot_rewrite_the_original(self):
+        with TemporaryDirectory() as tmp:
+            model = Path(tmp) / "robot.xml"
+            model.write_text("<mujoco/>")
+            with self.assertRaisesRegex(ValueError, "private output"):
+                prepare_model(model, model)
+            self.assertEqual(model.read_text(), "<mujoco/>")
 
     def test_acceptance_requires_motion_commands_pushes_and_host_clock(self):
         target = np.zeros(14)

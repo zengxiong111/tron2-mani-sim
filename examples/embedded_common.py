@@ -5,17 +5,16 @@ import json
 import os
 from pathlib import Path
 import time
-from xml.etree import ElementTree as ET
 
 import numpy as np
 
-from tron2_sim import NAMES, VMPool
+from tron2_sim import VMPool
 from tron2_sim.backends import MODEL_XML
+from tron2_sim.backends.lab_model import FINGERS, add_fingers, weld_head
 from tron2_sim.reset import ResetSpec
 from tron2_sim.trajectory import JointTrajectory
 
 
-FINGERS = ("finger_L", "finger_R")
 FINGER_TAU = np.array([0.01, -0.01])
 MARKER = np.array([1.25, 0.25, 0.15])
 
@@ -29,31 +28,6 @@ def arguments(backend):
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     return args
-
-
-def weld_head(root):
-    """Use the zero-pose link transforms and remove both head DOFs and their inputs."""
-    for parent in root.iter():
-        for child in list(parent):
-            if ((child.tag == "joint" and child.get("name") in NAMES[14:])
-                    or child.get("joint") in NAMES[14:]):
-                parent.remove(child)
-
-
-def add_fingers(root):
-    """Add two small independent slide drives as host-owned gripper DOFs.
-
-    These drives let the host check that external controls survive each step.
-    """
-    for side, name in zip(("L", "R"), FINGERS):
-        wrist = root.find(f".//body[@name='wrist_roll_{side}_Link']")
-        body = ET.SubElement(wrist, "body", name=name + "_body", pos="-0.0317 0 -0.13")
-        ET.SubElement(body, "inertial", pos="0 0 0", mass="0.002", diaginertia="1e-6 1e-6 1e-6")
-        ET.SubElement(body, "joint", name=name, type="slide", axis="1 0 0",
-                      range="-0.02 0.02", stiffness="4", damping="0.2")
-        ET.SubElement(body, "geom", type="box", size="0.004 0.005 0.012", contype="0", conaffinity="0")
-        ET.SubElement(root.find("actuator"), "motor", name=name + "_motor", joint=name,
-                      ctrllimited="true", ctrlrange="-1 1", gear="1")
 
 
 def _path(frame, group, delta):

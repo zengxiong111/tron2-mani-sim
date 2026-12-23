@@ -11,79 +11,13 @@ from importlib.metadata import PackageNotFoundError, version
 import json
 from pathlib import Path
 import tempfile
-from xml.etree import ElementTree as ET
 
 import numpy as np
 
 from tron2_sim import HostTiming, IsaacLabAdapter, JointTrajectory, NAMES, ResetSpec, VMPool
 from tron2_sim.backends import MODEL_XML
-from tron2_sim.backends.isaac import robot_xml
-from tron2_sim.reset import arm_limits
-from .embedded_common import FINGERS, add_fingers, weld_head
+from tron2_sim.backends.lab_model import ANCHOR, FINGERS, import_dach as _import_dach, prepare_model as _model
 from .embedded_isaac_lab import run_episode
-
-
-def _model(xml, source, fixed_head):
-    robot_xml(xml, source, mobile=False)
-    tree = ET.parse(source)
-    root = tree.getroot()
-    if root.find("compiler").get("angle") != "radian":
-        raise ValueError("expected joint limits in radians")
-    joints = {e.get("name"): e.get("range").split() for e in root.findall("worldbody//joint")}
-    position, speed = arm_limits([joints[k] for k in NAMES], xml)
-    motors = {e.get("joint"): e.get("ctrlrange").split() for e in root.findall("actuator/motor")}
-    names = NAMES[:14] if fixed_head else NAMES
-    effort = np.array([motors[k] for k in names], dtype=float)
-    if fixed_head:
-        weld_head(root)
-    add_fingers(root)
-    tree.write(source, encoding="utf-8", xml_declaration=True)
-    return names, position[:len(names)], None if speed is None else speed[:len(names)], effort
-
-
-ANCHOR = "/joints/rootJoint_base_Link"
-
-
-def _import_dach(source, prim_path, translation, orientation):
-    import omni.kit.commands
-    import omni.usd
-    from pxr import Gf, PhysxSchema, UsdGeom, UsdPhysics
-
-    stage = omni.usd.get_context().get_stage()
-    stage.SetDefaultPrim(UsdGeom.Xform.Define(stage, "/World").GetPrim())
-    tree = ET.parse(source)
-    base = tree.find("worldbody/body[@name='base_Link']")
-    base.set("pos", " ".join(map(str, translation)))
-    base.set("quat", " ".join(map(str, orientation)))
-    tree.write(source, encoding="utf-8", xml_declaration=True)
-    ok, importer = omni.kit.commands.execute("MJCFCreateImportConfig")
-    if not ok:
-        raise RuntimeError("MJCFCreateImportConfig failed")
-    importer.set_fix_base(True)
-    importer.set_import_inertia_tensor(True)
-    importer.set_create_physics_scene(False)
-    importer.set_self_collision(False)
-    importer.set_import_sites(False)
-    importer.set_default_drive_strength(0.)
-    ok, _ = omni.kit.commands.execute("MJCFCreateAsset", mjcf_path=str(source),
-                                      import_config=importer, prim_path=prim_path)
-    if not ok or not stage.GetPrimAtPath(prim_path + "/base_Link").IsValid():
-        raise RuntimeError("DACH MJCF import failed")
-    # The importer puts the base link at the fixture transform but
-    # authors the world side of its weld at the origin.
-    anchor = UsdPhysics.FixedJoint.Get(stage, prim_path + ANCHOR)
-    if not anchor or not anchor.GetBody1Rel().GetTargets():
-        raise RuntimeError("missing DACH world anchor")
-    anchor.CreateLocalPos0Attr().Set(Gf.Vec3f(*map(float, translation)))
-    anchor.CreateLocalRot0Attr().Set(Gf.Quatf(*map(float, orientation)))
-    # Include the world joint in the articulation. A root API on the
-    # rigid link alone leaves a floating base with an external constraint.
-    body = stage.GetPrimAtPath(anchor.GetBody1Rel().GetTargets()[0])
-    body.RemoveAPI(UsdPhysics.ArticulationRootAPI)
-    body.RemoveAPI(PhysxSchema.PhysxArticulationAPI)
-    UsdPhysics.ArticulationRootAPI.Apply(anchor.GetPrim())
-    PhysxSchema.PhysxArticulationAPI.Apply(anchor.GetPrim()).CreateEnabledSelfCollisionsAttr(False)
-    return stage.GetPrimAtPath(prim_path)
 
 
 def _scene(app, source, names, effort):
