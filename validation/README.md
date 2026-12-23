@@ -4,6 +4,8 @@ See the [Isaac Lab and RoboDojo General Pickup experiments](isaac-robodojo.zh-CN
 
 The official, checksum-verified V2.8.7 ARM64 plugin was exercised on December 20, 2026 in QEMU 8.2.2 TCG. The Ubuntu host was 24.04.5 LTS (x86-64); the Isaac host had an RTX 5080 and driver 580.196.07. Isaac Sim 5.1.0 used CPU PhysX. The split run used a separate arm64 macOS computer running MuJoCo 3.3.7, connecting to the Ubuntu guest through an SSH tunnel over ZeroTier.
 
+The [Isaac Lab shared-world report](isaac-lab-shared.zh-CN.md) compares selective resets under test efforts and independent V2.8.7 controllers. It includes a delayed motor exchange, per-row controller generations and the original PhysX measurements.
+
 ## Host-owned scenes, measured motion and parallel control
 
 See [Ubuntu x86-64 and Apple Silicon trials](parallel_ubuntu.md#recorded-runs) for the embedded

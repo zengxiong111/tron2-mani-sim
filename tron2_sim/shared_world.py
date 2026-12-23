@@ -58,6 +58,8 @@ class SharedWorld:
     begin() and reset() schedule activation asynchronously. Keep inactive_ids
     stationary in the scene while other rows run. They receive zero effort
     until the handshake and actual stationary pose both pass verification.
+    activation_parallelism limits simultaneous guest handshakes. It never
+    queues a physics step or a ready controller's motor exchange.
 
     Each connection has at most one exchange in flight. A slow connection
     holds its last valid PD command only until timeout_s. Faults latch until
@@ -65,7 +67,7 @@ class SharedWorld:
     """
 
     def __init__(self, pool, adapter, *, timeout_s=.25, exchange_hz=300, exchange_timeout_s=None,
-                 max_observation_age_s=None, clear_cache=None):
+                 max_observation_age_s=None, clear_cache=None, activation_parallelism=None):
         if (not math.isfinite(timeout_s) or not 0 < timeout_s <= .25 or
                 not math.isfinite(exchange_hz) or exchange_hz <= 0):
             raise ValueError("expected positive exchange rate and timeout in (0, 0.25]")
@@ -74,6 +76,10 @@ class SharedWorld:
         self.env_ids = tuple(adapter.env_ids)
         if not self.env_ids or len(set(self.env_ids)) != len(self.env_ids):
             raise ValueError("expected distinct environment IDs")
+        if activation_parallelism is not None and (
+                type(activation_parallelism) is not int or activation_parallelism < 1):
+            raise ValueError("activation_parallelism must be a positive integer")
+        self._activation_slots = threading.BoundedSemaphore(activation_parallelism or len(self.env_ids))
         self.pool, self.adapter = pool, adapter
         self._timeout, self._period = timeout_s, 1. / exchange_hz
         self._exchange_timeout = timeout_s if exchange_timeout_s is None else exchange_timeout_s
@@ -158,9 +164,13 @@ class SharedWorld:
             if self._clear is not None:
                 self._clear(env_id)
             state = row.lease._prepare_initial(initial)
-            row.pending = row.worker.submit(row.lease._activate_shared, state, initial)
+            row.pending = row.worker.submit(self._activate, row.lease, state, initial)
         except Exception as exc:
             row.fail(exc)
+
+    def _activate(self, lease, state, initial):
+        with self._activation_slots:
+            return lease._activate_shared(state, initial)
 
     def _effort(self, row, state):
         if isinstance(state, Exception):

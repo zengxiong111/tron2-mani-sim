@@ -10,9 +10,11 @@ TRON2-Mani-Sim 让 Benchmark 通过同一套 Python 接口在 MuJoCo 和 Isaac S
 
 **抓取与训练接入**　见 [P0、P1 实测与复现](validation/pickup.zh-CN.md)。准备好 DACH 模型和原厂镜像后，可用 `python -m examples.tron2_pickup --obstruct` 运行接触、停止确认、后撤和提起。加 `--rgbd` 可同时采集三路 RGB-D。[RTX 5080 实测](validation/isaac-robodojo.zh-CN.md)提供 Isaac Lab 双臂测试、RoboDojo 官方剪刀场景的脚本抓取和复现命令。
 
-**跨仓库使用**　本仓库负责控制器与仿真适配。[TRON2 RoboDojo](https://github.com/zengxiong111/tron2-robodojo/blob/tron2/TRON2.zh-CN.md)负责场景、夹爪和任务判分。[TRON2 Fast-RUA](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/TRON2.zh-CN.md)通过原生环境接口提交一个抓取动作并记录奖励。两个项目的适配代码均在 `tron2` 分支。
+**跨仓库使用**　本仓库负责控制器与仿真适配。[TRON2 RoboDojo](https://github.com/zengxiong111/tron2-robodojo/blob/tron2/TRON2.zh-CN.md)负责场景、夹爪和任务判分。[TRON2 Fast-RUA](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/TRON2.zh-CN.md)通过原生环境接口提交动作并记录奖励。两个项目的适配代码均在 `tron2` 分支。
 
 [固定相机与 SAM3 记录](https://github.com/zengxiong111/tron2-robodojo/blob/tron2/VISION.zh-CN.md)提供 RGB-D 原始帧和深度检查。[模型与延迟实测](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/VISION.zh-CN.md)展示 Fast-RUA-4B-SFT 如何在预对准的布局中选择闭爪或保持开爪，包含两种指令的原始输出和官方判分。
+
+[两轮抓取实测](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/TURNS.zh-CN.md)结合深度和指间几何判断是否闭爪，再用新画面与夹指行程决定是否抬升。另在 [Isaac Lab 共享世界](validation/isaac-lab-shared.zh-CN.md)中验证了指定机器人单独复位、其他环境持续步进和延迟故障恢复。
 
 ## 仿真控制器的工作原理
 

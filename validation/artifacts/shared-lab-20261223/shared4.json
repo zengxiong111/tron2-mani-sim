@@ -1,0 +1,127 @@
+{
+  "status": "passed",
+  "engine": "Isaac Lab / PhysX",
+  "num_envs": 4,
+  "reset_env": 1,
+  "requested_steps_per_phase": 100,
+  "controller": "test efforts",
+  "isaaclab": "0.47.2",
+  "isaacsim": "5.1.0.0",
+  "torch": "2.7.0+cu128",
+  "version_source": "Python distribution versions from importlib.metadata",
+  "isaaclab_module_version": "0.47.2",
+  "device": "cpu",
+  "dt_s": 0.001,
+  "joint_names": [
+    "proximal_pitch_L_Joint",
+    "proximal_pitch_R_Joint",
+    "proximal_roll_L_Joint",
+    "proximal_roll_R_Joint",
+    "head_yaw_Joint",
+    "proximal_yaw_L_Joint",
+    "proximal_yaw_R_Joint",
+    "head_pitch_Joint",
+    "elbow_L_Joint",
+    "elbow_R_Joint",
+    "wrist_yaw_L_Joint",
+    "wrist_yaw_R_Joint",
+    "wrist_pitch_L_Joint",
+    "wrist_pitch_R_Joint",
+    "wrist_roll_L_Joint",
+    "wrist_roll_R_Joint",
+    "finger_L",
+    "finger_R"
+  ],
+  "instances": 4,
+  "fixed_base": true,
+  "reset_write_and_readback_s": 0.001394853985402733,
+  "reset_host_step": 102,
+  "peer_max_abs_change": {
+    "joint_pos": 0.0,
+    "joint_vel": 0.0,
+    "joint_pos_target": 0.0,
+    "joint_vel_target": 0.0,
+    "joint_effort_target": 0.0,
+    "physx_q": 0.0,
+    "physx_dq": 0.0
+  },
+  "selected_q_before": [
+    -0.009566872380673885,
+    0.0001765601191436872,
+    -0.0005062094423919916,
+    0.0004764451878145337,
+    5.843861572429887e-07,
+    0.0010153652401641011,
+    -0.0003838544653262943,
+    0.012001438066363335,
+    -0.06364884972572327,
+    -0.07962241768836975,
+    0.0002820322697516531,
+    -0.000494494684971869,
+    -0.005131915677338839,
+    0.013468639925122261,
+    0.0009541785111650825,
+    -0.0010140460217371583,
+    0.00393206812441349,
+    -0.003895705798640847
+  ],
+  "selected_q_after": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.1469999998807907,
+    -0.11100000143051147,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "host_start": 2,
+  "host_steps": 200,
+  "flushes": 200,
+  "max_joint_change_after_reset": [
+    0.07647087424993515,
+    0.050933972001075745,
+    0.10603644698858261,
+    0.12079023569822311
+  ],
+  "peak_effort_nm": [
+    0.20000000298023224,
+    0.20000000298023224,
+    0.23333333432674408,
+    0.30000001192092896
+  ],
+  "min_base_spacing_m": 3.0,
+  "bases_m": [
+    [
+      0.0,
+      4.096364136785269e-09,
+      -2.9802322387695312e-08
+    ],
+    [
+      3.0,
+      4.096364136785269e-09,
+      -2.9802322387695312e-08
+    ],
+    [
+      0.0,
+      3.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      3.0,
+      3.0,
+      -2.9802322387695312e-08
+    ]
+  ],
+  "reset_isolated": true
+}

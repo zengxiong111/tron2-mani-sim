@@ -34,6 +34,7 @@ class _VM:
         self.reuse = reuse
         self.timeout = timeout
         self.process = None
+        self.host_cpu = None
         self.boots = 0
         self.boot_s = 0.
         self.min_remaining_s = 0.
@@ -61,8 +62,11 @@ class _VM:
                        HIL_POOL=str(int(self.reuse)), HIL_WATCH_OWNER="1")
             self.output = tempfile.TemporaryFile()
             try:
+                launcher = ["bash", "run_vm.sh"]
+                if self.host_cpu is not None:
+                    launcher = ["taskset", "--cpu-list", str(self.host_cpu), *launcher]
                 self.process = subprocess.Popen(
-                    ["bash", "run_vm.sh"], cwd=self.runtime, env=env, start_new_session=True,
+                    launcher, cwd=self.runtime, env=env, start_new_session=True,
                     stdin=subprocess.PIPE, stdout=self.output, stderr=subprocess.STDOUT,
                 )
                 deadline = time.monotonic() + self.timeout
@@ -259,16 +263,26 @@ class VMPool:
 
     Enter before acquiring workers and finish all leases before exiting.
     reuse=False runs the original one-boot-per-episode launcher for comparison.
+    On Linux, guest_cpu_ids can give each launcher and its QEMU threads a
+    distinct logical CPU via taskset, without changing the host's affinity.
     """
 
     def __init__(self, size=1, *, runtime="runtime", reuse=True, timeout=45, min_remaining_s=0,
-                 boot_parallelism=None):
+                 boot_parallelism=None, guest_cpu_ids=None):
         if type(size) is not int or size <= 0 or not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("expected a positive pool size and timeout")
         if boot_parallelism is not None and (type(boot_parallelism) is not int or boot_parallelism <= 0):
             raise ValueError("boot_parallelism must be positive")
         self._boot_parallelism = min(size, boot_parallelism or size)
         self._workers = [_VM(Path(runtime).resolve(), reuse, timeout) for _ in range(size)]
+        if guest_cpu_ids is not None:
+            cpus = tuple(guest_cpu_ids)
+            if (len(cpus) != size or any(type(cpu) is not int for cpu in cpus) or
+                    len(set(cpus)) != size or not hasattr(os, "sched_getaffinity") or
+                    not set(cpus).issubset(os.sched_getaffinity(0))):
+                raise ValueError("expected a distinct available Linux CPU for each guest")
+            for vm, cpu in zip(self._workers, cpus):
+                vm.host_cpu = cpu
         if not math.isfinite(min_remaining_s) or not 0 <= min_remaining_s < self._workers[0].lifetime:
             raise ValueError("expected min_remaining_s below the configured VM lifetime")
         for vm in self._workers:

@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from importlib.util import find_spec
+import threading
 from types import SimpleNamespace
 import time
 import unittest
@@ -23,6 +24,12 @@ def tick_until(host, world, condition):
 
 
 class SharedClockTests(unittest.TestCase):
+    def test_invalid_activation_limits(self):
+        batch = SimpleNamespace(dt=.001, env_ids=(0, 1))
+        for cap in (0, -1, True, 1.5):
+            with self.subTest(cap=cap), self.assertRaisesRegex(ValueError, "activation_parallelism"):
+                SharedWorld(None, batch, activation_parallelism=cap)
+
     def test_batched_numpy_host_with_sparse_ids(self):
         """Exercise the core protocol on the minimal NumPy-only package install."""
         q = np.zeros((2, 16))
@@ -55,6 +62,41 @@ class SharedClockTests(unittest.TestCase):
 
 @unittest.skipUnless(find_spec("torch"), "requires PyTorch for the batch scene double")
 class SharedWorldTests(unittest.TestCase):
+    def test_bounded_handshakes_leave_active_rows_running(self):
+        host = TensorScene(3)
+        gate = threading.Event()
+        entered = []
+
+        def delayed(original, row_id):
+            def connect(*args):
+                entered.append(row_id)
+                if not gate.wait(3):
+                    raise TimeoutError("handshake gate")
+                return original(*args)
+            return connect
+
+        with (loopback_pool(3) as (pool, _),
+              SharedWorld(pool, host.adapter, activation_parallelism=1) as world):
+            world.begin()
+            tick_until(host, world, lambda: not world.inactive_ids)
+            healthy = world.runtime(2)
+            before = healthy.snapshot().step_id
+            try:
+                for i in (0, 1):
+                    lease = world._rows[i].lease
+                    lease._activate_shared = delayed(lease._activate_shared, i)
+                    world.reset(i, initial=ResetSpec([0.] * 14))
+                tick_until(host, world, lambda: bool(entered))
+                for _ in range(10):
+                    self.assertEqual(set(host.tick(world)), {2})
+                self.assertEqual(len(entered), 1)
+                self.assertGreaterEqual(healthy.snapshot().step_id - before, 10)
+            finally:
+                gate.set()
+            tick_until(host, world, lambda: not world.inactive_ids)
+            self.assertCountEqual(entered, [0, 1])
+            self.assertIs(world.runtime(2), healthy)
+
     def test_four_eight_sixteen_rows_recover_faults_without_pausing_healthy_rows(self):
         for size in (4, 8, 16):
             with self.subTest(size=size):

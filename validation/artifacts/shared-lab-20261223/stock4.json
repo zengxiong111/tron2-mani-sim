@@ -1,0 +1,212 @@
+{
+  "status": "passed",
+  "engine": "Isaac Lab / PhysX",
+  "num_envs": 4,
+  "reset_env": 3,
+  "requested_steps_per_phase": 40,
+  "controller": "V2.8.7 QEMU",
+  "isaaclab": "0.47.2",
+  "isaacsim": "5.1.0.0",
+  "torch": "2.7.0+cu128",
+  "version_source": "Python distribution versions from importlib.metadata",
+  "isaaclab_module_version": "0.47.2",
+  "device": "cpu",
+  "dt_s": 0.001,
+  "joint_names": [
+    "proximal_pitch_L_Joint",
+    "proximal_pitch_R_Joint",
+    "proximal_roll_L_Joint",
+    "proximal_roll_R_Joint",
+    "head_yaw_Joint",
+    "proximal_yaw_L_Joint",
+    "proximal_yaw_R_Joint",
+    "head_pitch_Joint",
+    "elbow_L_Joint",
+    "elbow_R_Joint",
+    "wrist_yaw_L_Joint",
+    "wrist_yaw_R_Joint",
+    "wrist_pitch_L_Joint",
+    "wrist_pitch_R_Joint",
+    "wrist_roll_L_Joint",
+    "wrist_roll_R_Joint",
+    "finger_L",
+    "finger_R"
+  ],
+  "instances": 4,
+  "fixed_base": true,
+  "before_reset": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 64,
+      "exchanges": 36,
+      "setup_s": 7.528803652036004,
+      "episode_id": 617697901543426,
+      "command_age_ms": 11.636051000095904
+    },
+    "1": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 47,
+      "exchanges": 20,
+      "setup_s": 7.650589216966182,
+      "episode_id": 617697901543427,
+      "command_age_ms": 38.46153698395938
+    },
+    "2": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 72,
+      "exchanges": 29,
+      "setup_s": 7.47718571202131,
+      "episode_id": 617697901543425,
+      "command_age_ms": 38.415230985265225
+    },
+    "3": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 40,
+      "exchanges": 26,
+      "setup_s": 7.696521167003084,
+      "episode_id": 617697901543428,
+      "command_age_ms": 25.54239600431174
+    }
+  },
+  "reset_write_and_readback_s": 0.0007457730243913829,
+  "reset_host_step": 1244,
+  "peer_max_abs_change": {
+    "joint_pos": 0.0,
+    "joint_vel": 0.0,
+    "joint_pos_target": 0.0,
+    "joint_vel_target": 0.0,
+    "joint_effort_target": 0.0,
+    "physx_q": 0.0,
+    "physx_dq": 0.0
+  },
+  "selected_q_before": [
+    -3.4204898469170075e-08,
+    -3.5290586453129436e-08,
+    -2.6358350169175537e-07,
+    3.676650761619271e-09,
+    9.603619588460788e-08,
+    2.0701028446978853e-08,
+    8.56667348170248e-10,
+    0.0019354199757799506,
+    -0.10599999874830246,
+    -0.08299999684095383,
+    1.297594991456208e-07,
+    7.690283410077825e-10,
+    6.92603862262331e-07,
+    1.349030611663693e-07,
+    -1.473299676035822e-06,
+    -5.815616321847017e-10,
+    0.004362195730209351,
+    -0.004790630657225847
+  ],
+  "selected_q_after": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.1509999930858612,
+    -0.11299999803304672,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "after_reset": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1361,
+      "exchanges": 666,
+      "setup_s": 7.528803652036004,
+      "episode_id": 617697901543426,
+      "command_age_ms": 17.776690947357565
+    },
+    "1": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1344,
+      "exchanges": 602,
+      "setup_s": 7.650589216966182,
+      "episode_id": 617697901543427,
+      "command_age_ms": 36.98850196087733
+    },
+    "2": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1369,
+      "exchanges": 655,
+      "setup_s": 7.47718571202131,
+      "episode_id": 617697901543425,
+      "command_age_ms": 11.435148946475238
+    },
+    "3": {
+      "state": "ready",
+      "error": null,
+      "generation": 2,
+      "steps": 40,
+      "exchanges": 21,
+      "setup_s": 8.143687685020268,
+      "episode_id": 617697901543429,
+      "command_age_ms": 17.665072984527797
+    }
+  },
+  "max_arm_drift_rad": 3.4495890304242494e-06,
+  "host_start": 2,
+  "host_steps": 2539,
+  "flushes": 2539,
+  "max_joint_change_after_reset": [
+    1.0422805547714233,
+    1.0445362329483032,
+    1.0409789085388184,
+    0.004930455703288317
+  ],
+  "peak_effort_nm": [
+    0.4540409743785858,
+    0.46463507413864136,
+    0.4752251207828522,
+    0.7227803468704224
+  ],
+  "min_base_spacing_m": 3.0,
+  "bases_m": [
+    [
+      0.0,
+      4.096364136785269e-09,
+      -2.9802322387695312e-08
+    ],
+    [
+      3.0,
+      4.096364136785269e-09,
+      -2.9802322387695312e-08
+    ],
+    [
+      0.0,
+      3.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      3.0,
+      3.0,
+      -2.9802322387695312e-08
+    ]
+  ],
+  "reset_isolated": true
+}
