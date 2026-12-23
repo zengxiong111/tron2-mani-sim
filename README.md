@@ -15,6 +15,8 @@ After preparing the DACH model and guest, run `python -m examples.tron2_pickup -
 
 **Related repositories.** The [RoboDojo fork](https://github.com/zengxiong111/tron2-robodojo/tree/tron2) owns the TRON2 scene, gripper fixture and task scoring. The [Fast-RUA fork](https://github.com/zengxiong111/tron2-fast-rua/tree/tron2) runs the pickup through a native stateful environment and records the reward. Both use the `tron2` branch.
 
+The [fixed-camera report](https://github.com/zengxiong111/tron2-robodojo/blob/tron2/VISION.zh-CN.md) includes raw RGB-D frames and SAM3 localization. The [model trials](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/VISION.zh-CN.md) pair Fast-RUA-4B-SFT decisions with the executed commands and official rewards. The gripper starts aligned with the scissors and the lift path is fixed.
+
 ## Supported scope
 
 | Component | Support |
