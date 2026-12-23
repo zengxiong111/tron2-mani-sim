@@ -13,6 +13,8 @@ The pinned source is LimX's [TRON 2 firmware release](https://www.limxdynamics.c
 **Pickup and training integration.** See the [P0 and P1 validation report (Chinese)](validation/pickup.zh-CN.md).
 After preparing the DACH model and guest, run `python -m examples.tron2_pickup --obstruct` for physical contact, a verified stop, a retreat and a lift. Add `--rgbd` for synchronized head and wrist cameras. For a host-provided scene, see the [Isaac Lab loop](examples/embedded_isaac_lab.py). The [RTX 5080 report](validation/isaac-robodojo.zh-CN.md) covers the standalone Lab test, both arms in General Pickup and a scripted scissors grasp on the original layout.
 
+**Related repositories.** The [RoboDojo fork](https://github.com/zengxiong111/tron2-robodojo/tree/tron2) owns the TRON2 scene, gripper fixture and task scoring. The [Fast-RUA fork](https://github.com/zengxiong111/tron2-fast-rua/tree/tron2) runs the pickup through a native stateful environment and records the reward. Both use the `tron2` branch.
+
 ## Supported scope
 
 | Component | Support |

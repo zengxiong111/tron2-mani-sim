@@ -90,6 +90,6 @@ TRON2_LIVE=1 python -m unittest discover -s tests -v
 
 ## 外部宿主的复测范围
 
-单环境使用 [Isaac Lab 物理循环](../examples/embedded_isaac_lab.py)或 [RoboDojo 物理循环](../examples/robodojo_control.py)。后者的 `env.sim_step()` 已包含场景写入、物理步进和反馈更新。每步只能由一个循环负责。两种宿主均要求受控轴关闭隐式 PD 增益，手指单独驱动。
+单环境使用 [Isaac Lab 物理循环](../examples/embedded_isaac_lab.py)或 [RoboDojo 物理循环](https://github.com/zengxiong111/tron2-robodojo/blob/1f6d61923937f459c030ac0102b8f81108301fe8/tron2_robodojo/robodojo_control.py)。后者的 `env.sim_step()` 已包含场景写入、物理步进和反馈更新。每步只能由一个循环负责。两种宿主均要求受控轴关闭隐式 PD 增益，手指单独驱动。
 
 [第二轮实测](isaac-robodojo.zh-CN.md)覆盖固定基座、双臂往返、预对准抓取、目标判分与同一布局复测。视觉定位、模型推理、受阻恢复和共享世界单行复位在该 RoboDojo 场景下仍需单独验证。

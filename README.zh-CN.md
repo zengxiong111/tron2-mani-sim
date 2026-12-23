@@ -10,6 +10,8 @@ TRON2-Mani-Sim 让 Benchmark 通过同一套 Python 接口在 MuJoCo 和 Isaac S
 
 **抓取与训练接入**　见 [P0、P1 实测与复现](validation/pickup.zh-CN.md)。准备好 DACH 模型和原厂镜像后，可用 `python -m examples.tron2_pickup --obstruct` 运行接触、停止确认、后撤和提起。加 `--rgbd` 可同时采集三路 RGB-D。[RTX 5080 实测](validation/isaac-robodojo.zh-CN.md)提供 Isaac Lab 双臂测试、RoboDojo 官方剪刀场景的脚本抓取和复现命令。
 
+**跨仓库使用**　本仓库负责控制器与仿真适配。[TRON2 RoboDojo](https://github.com/zengxiong111/tron2-robodojo/blob/tron2/TRON2.zh-CN.md)负责场景、夹爪和任务判分。[TRON2 Fast-RUA](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/TRON2.zh-CN.md)通过原生环境接口提交一个抓取动作并记录奖励。两个项目的适配代码均在 `tron2` 分支。
+
 ## 仿真控制器的工作原理
 
 以“左臂末端沿基座 X 轴前进 2 cm”为例。Benchmark 读取当前末端位姿，将左臂的 `x` 加上 `0.02`，再调用 `move_l`。**官方 Arm 插件负责规划轨迹并生成关节指令，适配层逐步计算电机力矩，物理引擎决定机械臂实际怎么动。** 新的关节状态传回插件，下一轮控制就在这个实测状态上继续。

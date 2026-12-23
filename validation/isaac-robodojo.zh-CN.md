@@ -14,9 +14,9 @@
 
 [独立场景](../examples/verify_isaac_lab.py)用宿主的物理计数器校验每次写入及反馈，检查手指位置目标未被覆盖，并对比隐式驱动器估计的输出力矩和零增益时的前馈目标。力矩数值来自执行器缓冲区，未使用独立力矩传感器。3 秒仿真实际耗时 44.90 秒，测量期间同一主机也在跑其他任务。此处使用 CPU PhysX 和跨架构 QEMU TCG，不能据此推算纯 GPU 训练吞吐。
 
-[RoboDojo 宿主循环](../examples/robodojo_control.py)调用原生 `env.sim_step()`，每个 1 ms 物理步只写入、步进和更新一次。控制器仍按墙钟发布 ServoJ。原生复位完成后，调用 `ResetSpec` 设置关节初态，校验控制器和场景，之后不再重写机器人状态或物体位姿。每 40 步调用官方奖励和终止判定。零增益隐式驱动只用于受控臂轴和头部，夹爪独立驱动。
+[RoboDojo 宿主循环](https://github.com/zengxiong111/tron2-robodojo/blob/1f6d61923937f459c030ac0102b8f81108301fe8/tron2_robodojo/robodojo_control.py)调用原生 `env.sim_step()`，每个 1 ms 物理步只写入、步进和更新一次。控制器仍按墙钟发布 ServoJ。原生复位完成后，调用 `ResetSpec` 设置关节初态，校验控制器和场景，之后不再重写机器人状态或物体位姿。每 40 步调用官方奖励和终止判定。零增益隐式驱动只用于受控臂轴和头部，夹爪独立驱动。
 
-[抓取脚本](../examples/robodojo_scissors.py)将左侧固定手部替换成总质量 0.53 kg、开口 80 mm、每指限力 10 N 的平行夹爪。第 160 步开始闭合，800 步时向原厂控制器发送[左臂抬升轨迹](../examples/scissor_path.json)。没有添加夹爪与目标之间的约束，也没有改写目标高度。样本记录两指行程、中点、实测左臂关节角、剪刀位置及其他物体最大升高量。物体信息只用于检查和记录。
+[抓取脚本](https://github.com/zengxiong111/tron2-robodojo/blob/1f6d61923937f459c030ac0102b8f81108301fe8/tron2_robodojo/robodojo_scissors.py)将左侧固定手部替换成总质量 0.53 kg、开口 80 mm、每指限力 10 N 的平行夹爪。第 160 步开始闭合，800 步时向原厂控制器发送[左臂抬升轨迹](https://github.com/zengxiong111/tron2-robodojo/blob/1f6d61923937f459c030ac0102b8f81108301fe8/tron2_robodojo/scissor_path.json)。没有添加夹爪与目标之间的约束，也没有改写目标高度。样本记录两指行程、中点、实测左臂关节角、剪刀位置及其他物体最大升高量。物体信息只用于检查和记录。
 
 **如何读终局**　官方规则在目标相对复位高度严格超过 0.10 m 后结束。终局常早于 2.4 秒轨迹的最后一个路点，随后的会话清理会把尚未执行完的动作标成 `reset / episode_ended`。是否成功看 `episode.done`、`episode.success` 和 `episode.reward`。轨迹到位另看 `motion_at_end.reached`。脚本还用 `pickup_passed` 单列附加条件，要求其他物体在检查点升高不超过 0.05 m。采样间隔内的瞬态不会被捕获。
 
@@ -36,7 +36,11 @@
 
 ![8 次复测中的指间距、目标升高和相对首轮的剪刀三维位置偏差](artifacts/isaac-pickup-20261223/pickup.png)
 
-## 环境与复现
+## 拆分后的仓库与复现
+
+本页前面的 8 次复测记录来自[原始提交](https://github.com/zengxiong111/tron2-mani-sim/tree/ae723aa543628de2c8ece5b66f2271ccb031f43e)。此后，通用导入逻辑迁入 [lab_model](../tron2_sim/backends/lab_model.py)，场景注册、脚本、物理循环与相关测试迁入 [TRON2 RoboDojo](https://github.com/zengxiong111/tron2-robodojo/blob/1f6d61923937f459c030ac0102b8f81108301fe8/TRON2.zh-CN.md)。下列命令已切换到新分支的固定提交。`examples.verify_robodojo` 现在只负责把命令转交给该分支。只装上游原版时，需要把含有 `tron2_robodojo` 的目录加入 `PYTHONPATH`。
+
+拆分后又在同一台 Ubuntu 主机分别验证了[独立 Lab](artifacts/isaac-pickup-20261223/lab-after-split.json)和[新宿主](https://github.com/zengxiong111/tron2-robodojo/blob/1f6d61923937f459c030ac0102b8f81108301fe8/validation/pickup-5080.json)。独立场景完成 3,000 步，14 轴终点最大误差 0.00000685 rad。新宿主的剪刀在 2.36 秒抬高 100.082 mm。Fast-RUA 发出开合爪指令的对照实验另见[环境说明](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/TRON2.zh-CN.md)。
 
 - Ubuntu 24.04.5 x86-64，RTX 5080 16 GB，驱动 580.196.07，CPU PhysX，QEMU 8.2.2 TCG，Python 3.11.15，PyTorch 2.7.0+cu128，NumPy 1.26.0，Isaac Sim 5.1.0.0，Isaac Lab [2.3.0](https://github.com/isaac-sim/IsaacLab/tree/3c6e67bb5c7ada942a6d1884ab69338f57596f77)。该发行版的 Python 包 `isaaclab` 自报版本为 0.47.2。
 - 按[准备说明](../README.zh-CN.md)构建 DACH 模型和客体。对实际启动的 `vm.cpio` 内 `libtron2_manipulation_arm.so` 验证得到 SHA-256 `9c5f86a40788e415128f38ce05d5873f0280c6d9bfa0f9bfb8664dd866f33b1c`，与[仓库清单](../runtime/manifest.json)一致。
@@ -47,8 +51,8 @@
 
 ```bash
 export DOJO="$PWD/results/robodojo-source"
-git clone --no-checkout https://github.com/RoboDojo-Benchmark/RoboDojo.git "$DOJO"
-git -C "$DOJO" checkout --detach 09bd5f5e762b949f5858ece31347ce62057b3a5e
+git clone --no-checkout --branch tron2 https://github.com/zengxiong111/tron2-robodojo.git "$DOJO"
+git -C "$DOJO" checkout --detach 1f6d61923937f459c030ac0102b8f81108301fe8
 git -C "$DOJO" submodule update --init XPolicyLab
 
 # 在已安装 huggingface_hub 的环境中下载本次验证的文件。
