@@ -1,6 +1,6 @@
 # 在 Isaac Lab 共享世界中单独复位一台 TRON2
 
-2026 年 12 月 23 日，在一台 Ubuntu RTX 5080 主机上，用一个 Kit 进程、一个 `SimulationContext` 和一个批量 `Articulation` 运行多台 DACH。指定其中一台复位时，其余机器人的七项状态读数均未变化。重新激活控制器期间，其他控制器保持原回合并继续交换状态。
+2026 年 12 月 23 日，在一台 Ubuntu RTX 5080 主机上，用一个 Kit 进程、一个 `SimulationContext` 和一个批量 `Articulation` 运行多台 DACH。成功运行中，指定其中一台复位时，其余机器人的七项状态读数均未变化。重新激活控制器期间，其他控制器保持原回合并继续交换状态。
 
 这个实验测量固定基座、关节状态、独立手指驱动和原厂控制器的隔离。场景中没有桌面、任务物体、相机和奖励。[RoboDojo 两轮抓取](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/TURNS.zh-CN.md)单独在一个带视觉的环境中完成。这里的并行数不能用于推算视觉训练吞吐。
 
@@ -18,7 +18,7 @@ flowchart TB
     F -->|显式复位| B
 ```
 
-**推荐配置**　保留原始 300 Hz 镜像时，已完成完整检查的最大规模是 8 路。16 路只在单虚拟 CPU、目标 60 Hz 的对照中完成过全流程。原始镜像在 16 路上曾通过复位瞬间的隔离检查，但有其他行在等待重连期间超时，不能算全程通过。
+**推荐配置**　保留原始 300 Hz 镜像时，通过整套检查的最大规模是 8 路。16 路在单虚拟 CPU、目标 60 Hz 的三次试验中通过两次，另一次在启动阶段超时。原始镜像在 16 路上曾通过复位瞬间的隔离检查，但有其他行在等待重连期间超时，不能算全程通过。
 
 ## 单环境复位与故障恢复
 
@@ -28,6 +28,7 @@ flowchart TB
 | [原厂](artifacts/shared-lab-20261223/stock4.json) | 4 | 3 | 2,539 | 0.746 ms | 8.144 s | 0.00000345 rad |
 | [原厂](artifacts/shared-lab-20261223/stock8.json) | 8 | 7 | 2,019 | 1.626 ms | 8.959 s | 0.00000345 rad |
 | [原厂插件，目标 60 Hz](artifacts/shared-lab-20261223/stock16-60hz-single.json) | 16 | 15 | 4,871 | 1.701 ms | 18.864 s | 0.00000345 rad |
+| [原厂插件，目标 60 Hz](artifacts/shared-lab-20261223/stock16-60hz-row6-retry.json) | 16 | 6 | 5,222 | 1.184 ms | 18.890 s | 0.00000345 rad |
 | [测试力矩](artifacts/shared-lab-20261223/shared4.json) | 4 | 1 | 200 | 1.395 ms | 无控制器 | 不适用 |
 | [测试力矩](artifacts/shared-lab-20261223/shared8.json) | 8 | 3 | 200 | 0.485 ms | 无控制器 | 不适用 |
 | [测试力矩](artifacts/shared-lab-20261223/shared16.json) | 16 | 15 | 200 | 1.904 ms | 无控制器 | 不适用 |
@@ -39,6 +40,8 @@ flowchart TB
 ## 16 路原厂控制器
 
 [60 Hz、单虚拟 CPU 实测](artifacts/shared-lab-20261223/stock16-60hz-single.json)在第 2,982 步复位 15 号。其余 15 路每路继续推进 1,891 步，各自至少新增 489 次交换，回合编号不变。15 号代次从 1 增至 2 并完成 40 个就绪步。两个检查时刻所有就绪行的最大指令年龄为 106.63 ms。16 份客体日志均显示 `update_rate: 60.00`，这里指配置的目标值，未测得每个插件都能维持该频率。
+
+[60 Hz、6 号复测](artifacts/shared-lab-20261223/stock16-60hz-row6-retry.json)在第 3,322 步复位 6 号。其他 15 路各推进 1,902 步，每路至少新增 481 次交换。启动时允许单次握手重试，但实际重试列表为空。此次通过不能归因于自动重试。恢复逻辑通过[注入首次握手超时的回归测试](../tests/test_lab_shared.py)验证。两次成功的复位行不同，样本不足以估计成功率。
 
 ### 未通过的运行
 
@@ -52,9 +55,11 @@ flowchart TB
 
 [60 Hz、双虚拟 CPU 对照](artifacts/shared-lab-20261223/stock16-60hz.json)保留 4 路握手上限，移除 CPU 绑定。第 2,081 步时 3 号指令过期，未到达复位步骤。这一组的降频和并发配置仍出现超时。
 
-[恢复到 300 Hz 的同配置对照](artifacts/shared-lab-20261223/stock16-300hz-single.json)同样使用每台 1 个虚拟 CPU、6 台并发引导、8 路并发握手。第 2,866 步时，8 号在创建首个回合前收到 325.06 ms 的迟到回复。测试按超时退出。一次 60 Hz 通过和一次 300 Hz 失败不足以证明因果关系。
+[恢复到 300 Hz 的同配置对照](artifacts/shared-lab-20261223/stock16-300hz-single.json)同样使用每台 1 个虚拟 CPU、6 台并发引导、8 路并发握手。第 2,866 步时，8 号在创建首个回合前收到 325.06 ms 的迟到回复。测试按超时退出。这组频率对照不足以证明因果关系。
 
 [300 Hz、允许首轮握手恢复](artifacts/shared-lab-20261223/stock16-300hz-retry.json)启动时 16 路均成功，未触发重试。第 3,451 步复位 15 号，写入与读回耗时 1.417 ms，其他行的七项变化均为零。第 3,617 步 15 号尚在重连，10 号已执行 409 步，此时触发过期保护。该行已经拥有活动回合，未被自动重启。本次记为失败。
+
+[60 Hz、改为复位 6 号](artifacts/shared-lab-20261223/stock16-60hz-row6.json)沿用曾通过的单虚拟 CPU 配置。第 2,429 步，8 号在首次握手中收到耗时 296.38 ms 的回复。尚未进入指定复位阶段，不能据此判定 6 号复位有问题。这次和复位 15 号的成功记录使用相同资源配置，结果显示启动存在波动。
 
 ## 隔离如何验证
 
@@ -131,7 +136,7 @@ HIL_VM_CPUS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PXR_WOR
   --runtime results/run60 --xml runtime/build/model/xml/robot.xml --out results/stock16-60hz
 ```
 
-若要复现 60 Hz 未通过的对照，使用 `HIL_VM_CPUS=2` 和 `--activation-parallelism 4`，并更换输出目录。
+复测 6 号时，将 `--reset-env 15` 改成 `--reset-env 6`，分别不加和加上 `--retry-handshake`，每次使用不同输出目录。若要复现 60 Hz 双虚拟 CPU 未通过的对照，使用 `HIL_VM_CPUS=2` 和 `--activation-parallelism 4`，并更换输出目录。
 
 ## 已知限制
 

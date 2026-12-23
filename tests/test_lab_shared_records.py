@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from examples.verify_isaac_lab_shared import _check_episodes, _spec
+from examples.verify_isaac_lab_shared import _can_retry, _check_episodes, _spec
 from tron2_sim import NAMES
 from tron2_sim.backends.lab_shared import check_bases
 
@@ -67,6 +67,7 @@ class LabRecords(unittest.TestCase):
             (4, 3, "stock4"),
             (8, 7, "stock8"),
             (16, 15, "stock16-60hz-single"),
+            (16, 6, "stock16-60hz-row6-retry"),
         ):
             with self.subTest(n=n):
                 log = record(tag)
@@ -107,3 +108,21 @@ class LabRecords(unittest.TestCase):
         self.assertEqual(live["steps"] - old["steps"], log["steps_during_stall"])
         self.assertGreater(log["steps_during_stall"], 0)
         self.assertEqual(log["after_recovery"]["0"]["generation"], 3)
+
+    def test_failed_16_way_trials_do_not_count_as_complete_resets(self):
+        for path in DATA.glob("stock16-*.json"):
+            log = record(path.stem)
+            if log["status"] == "passed":
+                continue
+            with self.subTest(trial=path.stem):
+                self.assertEqual(log["status"], "failed")
+                self.assertFalse(log.get("reset_isolated"))
+                self.assertIn("ControllerFault", log["error"])
+        startup = record("stock16-60hz-row6")
+        self.assertNotIn("reset_host_step", startup)
+        self.assertTrue(_can_retry(startup["unexpected_fault"]["8"]))
+        active = record("stock16-300hz-retry")
+        self.assertFalse(any(active["peer_max_abs_change"].values()))
+        self.assertGreater(active["fault_at_step"], active["reset_host_step"])
+        self.assertEqual(active["unexpected_fault"]["15"]["state"], "starting")
+        self.assertFalse(_can_retry(active["unexpected_fault"]["10"]))
