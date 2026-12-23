@@ -11,7 +11,7 @@ A reusable simulation bridge for the **official LimX Dynamics TRON 2 V2.8.7 dual
 The pinned source is LimX's [TRON 2 firmware release](https://www.limxdynamics.com/zh/documents/920624900388032512), main software **2.8.7**, released December 14, 2026. The adapter verifies the full official archive and each selected controller and model file. The default DACH_TRON2A and optional DAM_TRON2A share 14 arm joints and two head joints.
 
 **Pickup and training integration.** See the [P0 and P1 validation report (Chinese)](validation/pickup.zh-CN.md).
-After preparing the DACH model and guest, run `python -m examples.tron2_pickup --obstruct` for physical contact, a verified stop, a retreat and a lift. Add `--rgbd` for synchronized head and wrist cameras. The [Isaac Lab example](examples/embedded_isaac_lab.py) expects a host-provided scene.
+After preparing the DACH model and guest, run `python -m examples.tron2_pickup --obstruct` for physical contact, a verified stop, a retreat and a lift. Add `--rgbd` for synchronized head and wrist cameras. For a host-provided scene, see the [Isaac Lab loop](examples/embedded_isaac_lab.py). The [RTX 5080 report](validation/isaac-robodojo.zh-CN.md) covers the standalone Lab test, both arms in General Pickup and a scripted scissors grasp on the original layout.
 
 ## Supported scope
 

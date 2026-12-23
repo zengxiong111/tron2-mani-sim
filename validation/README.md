@@ -1,5 +1,7 @@
 # Validation results
 
+See the [Isaac Lab and RoboDojo General Pickup experiments](isaac-robodojo.zh-CN.md) for the RTX 5080 run, scripted grasp and the exact source and asset revisions.
+
 The official, checksum-verified V2.8.7 ARM64 plugin was exercised on December 20, 2026 in QEMU 8.2.2 TCG. The Ubuntu host was 24.04.5 LTS (x86-64); the Isaac host had an RTX 5080 and driver 580.196.07. Isaac Sim 5.1.0 used CPU PhysX. The split run used a separate arm64 macOS computer running MuJoCo 3.3.7, connecting to the Ubuntu guest through an SSH tunnel over ZeroTier.
 
 ## Host-owned scenes, measured motion and parallel control

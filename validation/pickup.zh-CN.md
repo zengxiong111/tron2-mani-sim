@@ -1,6 +1,6 @@
 # TRON2 抓取与训练接入实测
 
-验证环境为 Apple Silicon、16 GiB 内存、Python 3.12、MuJoCo 3.3.7、QEMU HVF 和 V2.8.7 Arm 插件。基础版本为 `7054ce5`。下表的外部场景接口在本机用 CPU PyTorch 张量验证。Kit、RoboDojo General Pickup、SAM3、Fast-RUA 模型与实际训练未在本次运行中启动。
+验证环境为 Apple Silicon、16 GiB 内存、Python 3.12、MuJoCo 3.3.7、QEMU HVF 和 V2.8.7 Arm 插件。基础版本为 `7054ce5`。本页记录第一轮本机验证，外部场景接口用 CPU PyTorch 张量测试。后续的 [Ubuntu 与 RTX 5080 实测](isaac-robodojo.zh-CN.md)已在 Kit 启动原生 Isaac Lab 和 RoboDojo General Pickup。两轮均未运行 SAM3、Fast-RUA 模型或训练。
 
 ## 复现路径
 
@@ -88,8 +88,8 @@ TRON2_LIVE=1 python -m unittest discover -s tests -v
 
 两种方案均为 `realtime`，不含首次引导和首轮激活。一台 VM 的计时从旧会话断开到新会话就绪，包含场景复位和读回。两台 VM 的 [StandbyReset](../tron2_sim/standby.py) 在当前回放时，把同一静止初态的独立反馈副本持续送到下一台 VM。切换前结束旧动作、重建场景、比对实测位置与新电机参考，并刷新 FK 和时间原点。后台激活 P50 / P95 仍需 2.591 / 2.655 s。预热方案用额外 VM 换取前台等待缩短，适用于已知静止初态，若上轮过短仍会等待。9 次抓取均成功，8 次切换含稳定期均在 2 秒以内。
 
-## 真实 RoboDojo 验收还缺什么
+## 外部宿主的复测范围
 
-1. 在可运行 Kit 的目标机加载 TRON2 资产和任务，为该机器人配置 1 ms、decimation 1，按资产校对名称、符号、力矩限位、腕部几何、TCP、相机外参和碰撞过滤。头部如固定，须去掉两根头部关节并显式提供 `fixed_head`。
-2. 依据 [单环境示例](../examples/embedded_isaac_lab.py) 关闭受控轴的隐式 PD 增益，保留零增益隐式驱动和独立的手指驱动，排除其他写入者。调用顺序为 `before_step`、手指目标、`verify_efforts`、`scene.write_data_to_sim()`、一次 `sim.step`、按需渲染、`scene.update(dt)`、`after_step`。使用宿主的物理步计数生成时钟。单环境和共享世界两种循环只能选一种。
-3. 在该宿主用原厂控制器重跑接触、抓取和独立复位。复用 General Pickup 的真实任务判定，核对目标身份、其他物体和奖励。接入视觉与模型后另测吞吐、尾延迟、分组内故障和奖励差异。
+单环境使用 [Isaac Lab 物理循环](../examples/embedded_isaac_lab.py)或 [RoboDojo 物理循环](../examples/robodojo_control.py)。后者的 `env.sim_step()` 已包含场景写入、物理步进和反馈更新。每步只能由一个循环负责。两种宿主均要求受控轴关闭隐式 PD 增益，手指单独驱动。
+
+[第二轮实测](isaac-robodojo.zh-CN.md)覆盖固定基座、双臂往返、预对准抓取、目标判分与同一布局复测。视觉定位、模型推理、受阻恢复和共享世界单行复位在该 RoboDojo 场景下仍需单独验证。

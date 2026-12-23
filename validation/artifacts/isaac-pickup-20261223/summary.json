@@ -1,0 +1,124 @@
+{
+  "status": "complete",
+  "attempted": 8,
+  "valid": 8,
+  "task_successes": 8,
+  "filtered_successes": 8,
+  "runs": [
+    {
+      "run": 1,
+      "episode_id": 364578298920961,
+      "actions": 59,
+      "sim_s": 2.36,
+      "lift_m": 0.10016089677810669,
+      "other_rise_m": 1.1920928955078125e-07,
+      "task_reward": 1.0,
+      "pickup_passed": true,
+      "motion_end": "reset/episode_ended"
+    },
+    {
+      "run": 2,
+      "episode_id": 372090196721665,
+      "actions": 59,
+      "sim_s": 2.36,
+      "lift_m": 0.10007268190383911,
+      "other_rise_m": 1.1920928955078125e-07,
+      "task_reward": 1.0,
+      "pickup_passed": true,
+      "motion_end": "reset/episode_ended"
+    },
+    {
+      "run": 3,
+      "episode_id": 370118806732801,
+      "actions": 59,
+      "sim_s": 2.36,
+      "lift_m": 0.10015970468521118,
+      "other_rise_m": 1.1920928955078125e-07,
+      "task_reward": 1.0,
+      "pickup_passed": true,
+      "motion_end": "reset/episode_ended"
+    },
+    {
+      "run": 4,
+      "episode_id": 379086698446849,
+      "actions": 59,
+      "sim_s": 2.36,
+      "lift_m": 0.10007256269454956,
+      "other_rise_m": 1.1920928955078125e-07,
+      "task_reward": 1.0,
+      "pickup_passed": true,
+      "motion_end": "reset/episode_ended"
+    },
+    {
+      "run": 5,
+      "episode_id": 377192617869313,
+      "actions": 59,
+      "sim_s": 2.36,
+      "lift_m": 0.1001901626586914,
+      "other_rise_m": 1.1920928955078125e-07,
+      "task_reward": 1.0,
+      "pickup_passed": true,
+      "motion_end": "reset/episode_ended"
+    },
+    {
+      "run": 6,
+      "episode_id": 386121854877697,
+      "actions": 59,
+      "sim_s": 2.36,
+      "lift_m": 0.10001838207244873,
+      "other_rise_m": 1.1920928955078125e-07,
+      "task_reward": 1.0,
+      "pickup_passed": true,
+      "motion_end": "reset/episode_ended"
+    },
+    {
+      "run": 7,
+      "episode_id": 384562781749249,
+      "actions": 59,
+      "sim_s": 2.36,
+      "lift_m": 0.10018843412399292,
+      "other_rise_m": 1.1920928955078125e-07,
+      "task_reward": 1.0,
+      "pickup_passed": true,
+      "motion_end": "reset/episode_ended"
+    },
+    {
+      "run": 8,
+      "episode_id": 391529218703361,
+      "actions": 59,
+      "sim_s": 2.36,
+      "lift_m": 0.10002946853637695,
+      "other_rise_m": 1.1920928955078125e-07,
+      "task_reward": 1.0,
+      "pickup_passed": true,
+      "motion_end": "reset/episode_ended"
+    }
+  ],
+  "layout_sha256": "7d8ff4adb75e08ac7c7bdb0f8a0429cd7fedd6c9138a074d9f143c0fb8761ddd",
+  "versions": {
+    "robodojo_revision": "09bd5f5e762b949f5858ece31347ce62057b3a5e",
+    "assets_revision": "7289160159f99f9a65d3dc56921b053e14676326",
+    "isaacsim": "5.1.0.0",
+    "isaaclab": "0.47.2",
+    "torch": "2.7.0+cu128",
+    "device": "cpu"
+  },
+  "target": "scissor_0_1",
+  "fixed_base": true,
+  "rigid_count": 9,
+  "command": "left ServoJ",
+  "sample_hz": 25,
+  "reference_run": 1,
+  "max_differences_from_reference": {
+    "initial_root_m": 0.0,
+    "initial_object_m": 0.0,
+    "initial_object_angle_rad": 0.0,
+    "initial_q_rad": 0.0,
+    "initial_dq_rad_s": 0.0,
+    "initial_slider_m": 0.0,
+    "common_frames": 59,
+    "common_last_step": 2320,
+    "left_arm_rad": 0.000599980354309082,
+    "scissors_m": 0.0001787999124045968
+  }
+}
