@@ -85,8 +85,10 @@ def load_oem_model(root=DEFAULT_ROOT, *, cameras=False, tabletop=False):
     pose and illustrative wrist mounts, without device-specific calibration.
     The optional table and two fixed blocks are for static previews only.
     """
-    import mujoco as mj
+    return _compile(_model_tree(root, cameras, tabletop), cameras)
 
+
+def _model_tree(root, cameras, tabletop):
     xml = _verified_xml(Path(root))
     tree = ET.parse(xml).getroot()
     tree.find("compiler").set("meshdir", str((xml.parent / "../meshes").resolve()))
@@ -134,6 +136,12 @@ def load_oem_model(root=DEFAULT_ROOT, *, cameras=False, tabletop=False):
         for geom in tree.findall("worldbody//geom"):
             if geom.get("class") == "collision" or geom.get("name", "").startswith("target_"):
                 geom.set("rgba", "0 0 0 0")
+    return tree
+
+
+def _compile(tree, cameras):
+    import mujoco as mj
+
     model = mj.MjModel.from_xml_string(ET.tostring(tree, encoding="unicode"))
     if cameras:
         # The floor expands the default near plane to 20 cm, past the jaws.
@@ -158,8 +166,17 @@ def set_oem_pose(model, data, q16, openings):
     gaps = finite_values(openings, 2, "openings")
     if not all(0 <= value <= 1 for value in gaps):
         raise ValueError("openings must be in [0, 1]")
-    for name, value in zip(NAMES, q):
+    # Dynamic scenes may weld both head links at their configured angles.
+    fixed_head = mj.mj_name2id(model, mj.mjtObj.mjOBJ_JOINT, NAMES[14]) < 0
+    names = NAMES[:14] if fixed_head else NAMES
+    for name, value in zip(names, q):
         data.joint(name).qpos[0] = value
+    _initialize_linkages(model, data, gaps)
+
+
+def _initialize_linkages(model, data, gaps):
+    import mujoco as mj
+
     for side, opening in zip(_ARMS.values(), gaps):
         data.joint(f"grasper_base_{side}_Joint").qpos[0] = 0.0
         angle = _OPEN_RAD * opening

@@ -6,7 +6,7 @@
 [![MuJoCo 在 Ubuntu 上的测试状态](validation/badges/mujoco.svg)](validation/upstream.json)
 [![Isaac Sim 在 Ubuntu 上的测试状态](validation/badges/isaac.svg)](validation/upstream.json)
 
-[原厂夹爪](#复现原厂四连杆夹爪) · [工作原理](#仿真控制器的工作原理) · [快速复现](#快速复现) · [移动底盘版](#移动底盘版) · [Benchmark API](#benchmark-api) · [每周更新与实测](#每周更新与实测) · [实测结果](validation/README.md)
+[原厂夹爪](#复现原厂四连杆夹爪) · [动力学抓取](#原厂夹爪动力学抓取) · [工作原理](#仿真控制器的工作原理) · [快速复现](#快速复现) · [移动底盘版](#移动底盘版) · [Benchmark API](#benchmark-api) · [每周更新与实测](#每周更新与实测) · [实测结果](validation/README.md)
 
 TRON2-Mani-Sim 让 Benchmark 通过同一套 Python 接口在 MuJoCo 和 Isaac Sim 中控制 TRON 2 双臂。控制器来自逐际动力 [TRON 2 固件版本记录](https://www.limxdynamics.com/zh/documents/920624900388032512) 中 2026-12-14 发布的 **主控软件 V2.8.7**。原版 ARM64 双臂运控插件运行在隔离的 QEMU 虚拟机中，仿真器在宿主机上运行。
 
@@ -43,6 +43,18 @@ python -m unittest discover -s tests -p 'test_oem_gripper.py' -v
 [示例](examples/oem_gripper.py)输出双臂在五档开度下的指尖、抓取点和刚性网格间隙。六章提示词使用 30 mm，旧版 v1 用 `--offset-mm 42`。从闭合到全开，刚性间隙约为 7.79 到 78.04 mm，不能直接作为编码器读数或夹持判断。
 
 此入口按关节位置复现联动，不启动虚拟机，不模拟软指或夹持力。可用 `load_oem_model(cameras=True, tabletop=True)` 添加三路相机与固定色块，腕部外参为示意值。原有抓取任务继续使用平行滑块夹具。
+
+## 原厂夹爪动力学抓取
+
+[动力学场景](tron2_sim/oem_dynamics.py)固定底座和头部，保留四连杆约束，红色方块具有自由关节。[OEMRuntime](tron2_sim/oem_runtime.py) 在 QEMU 中运行原厂 V2.8.7 Arm 插件。物理线程按 1 ms 仿真步施加双臂力矩和夹爪驱动力矩，在感知过程中持续交换反馈。原厂固件控制手臂，夹爪速度、力矩上限和接触参数由仿真器设定。
+
+准备上文网格，并按[快速复现](#快速复现)执行到 `runtime/prepare.py`。虚拟机池自行启动客体。Apple Silicon 上请先执行 `export USE_HVF=1`。
+
+```bash
+TRON2_RUN_OEM_VM=1 python -m unittest discover -s tests -p 'test_oem*.py' -v
+```
+
+视觉抓取、开爪对照与搬运放置见 [Fast-RUA Harness 说明](https://github.com/zengxiong111/tron2-fast-rua/blob/main/README.zh-CN.md#原厂控制器闭环抓取)。`OEMRuntime.snapshot()` 中的目标位姿和专用接触力仅供评测使用，不传入模型。已有的平行夹爪实验保持独立。
 
 ## 与真机对照观测
 

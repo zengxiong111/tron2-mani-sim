@@ -6,7 +6,7 @@
 [![MuJoCo on Ubuntu](validation/badges/mujoco.svg)](validation/upstream.json)
 [![Isaac Sim on Ubuntu](validation/badges/isaac.svg)](validation/upstream.json)
 
-[OEM grippers](#reproduce-the-oem-four-bar-grippers) · [How it works](#how-the-controller-works) · [Ubuntu quick start](#ubuntu-quick-start) · [Mobile manipulator](#mobile-manipulator) · [Benchmark API](#benchmark-api) · [Weekly updates](#weekly-updates-and-ubuntu-tests) · [Validation](validation/README.md)
+[OEM grippers](#reproduce-the-oem-four-bar-grippers) · [Dynamic grasping](#dynamic-oem-grasping) · [How it works](#how-the-controller-works) · [Ubuntu quick start](#ubuntu-quick-start) · [Mobile manipulator](#mobile-manipulator) · [Benchmark API](#benchmark-api) · [Weekly updates](#weekly-updates-and-ubuntu-tests) · [Validation](validation/README.md)
 
 A reusable simulation bridge for the **official LimX Dynamics TRON 2 V2.8.7 dual-arm controller**. The original ARM64 controller runs in a disposable QEMU guest while MuJoCo or Isaac Sim advances the robot dynamics on the host. Benchmark code can submit joint and Cartesian Move goals, stream Servo targets, and query measured state through the same Python interface regardless of the simulator.
 
@@ -46,6 +46,18 @@ python -m unittest discover -s tests -p 'test_oem_gripper.py' -v
 The [example](examples/oem_gripper.py) reports both arms' fingertips, grasp points and rigid mesh gaps at five openings. Use 30 mm for the six-chapter prompt or `--offset-mm 42` for v1. Rigid gaps range from about 7.79 to 78.04 mm. Encoder width and object retention require separate measurements.
 
 This preview prescribes linkage poses without a VM, soft pads or grip forces. Use `load_oem_model(cameras=True, tabletop=True)` for three cameras and fixed blocks. The wrist mounts are illustrative. Existing pickup tasks keep their parallel sliders.
+
+## Dynamic OEM grasping
+
+The [dynamic scene](tron2_sim/oem_dynamics.py) fixes the base and head, keeps the four-bar linkages and gives the red cube a free joint. [OEMRuntime](tron2_sim/oem_runtime.py) runs the stock V2.8.7 Arm plugin inside QEMU. A physics thread applies arm efforts and gripper drive torques at 1 ms simulation steps, including during perception. Only the controller guest runs the arm firmware. Finger speed, torque limits and contact parameters are simulated.
+
+Prepare the meshes above and follow the [Ubuntu setup](#ubuntu-quick-start) through `runtime/prepare.py`. The VM pool starts its own guest. On Apple Silicon set `export USE_HVF=1` before testing.
+
+```bash
+TRON2_RUN_OEM_VM=1 python -m unittest discover -s tests -p 'test_oem*.py' -v
+```
+
+For camera-guided pickup, the open-hand control and pick-and-place, follow the [Fast-RUA Harness instructions](https://github.com/zengxiong111/tron2-fast-rua/blob/main/README.md#controller-driven-pickup). `OEMRuntime.snapshot()` includes private object measurements for evaluation. Keep them out of policy inputs. The existing parallel-gripper benchmark is independent.
 
 ## Compare observations with deployment
 
