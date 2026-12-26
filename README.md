@@ -1,10 +1,12 @@
 # TRON2-Mani-Sim
 
+**English** · [简体中文](README.zh-CN.md)
+
 [![Supported TRON 2 firmware](validation/badges/firmware.svg)](runtime/manifest.json)
 [![MuJoCo on Ubuntu](validation/badges/mujoco.svg)](validation/upstream.json)
 [![Isaac Sim on Ubuntu](validation/badges/isaac.svg)](validation/upstream.json)
 
-[简体中文](README.zh-CN.md) · [How it works](#how-the-controller-works) · [Ubuntu quick start](#ubuntu-quick-start) · [Mobile manipulator](#mobile-manipulator) · [Benchmark API](#benchmark-api) · [Weekly updates](#weekly-updates-and-ubuntu-tests) · [Validation](validation/README.md)
+[OEM grippers](#reproduce-the-oem-four-bar-grippers) · [How it works](#how-the-controller-works) · [Ubuntu quick start](#ubuntu-quick-start) · [Mobile manipulator](#mobile-manipulator) · [Benchmark API](#benchmark-api) · [Weekly updates](#weekly-updates-and-ubuntu-tests) · [Validation](validation/README.md)
 
 A reusable simulation bridge for the **official LimX Dynamics TRON 2 V2.8.7 dual-arm controller**. The original ARM64 controller runs in a disposable QEMU guest while MuJoCo or Isaac Sim advances the robot dynamics on the host. Benchmark code can submit joint and Cartesian Move goals, stream Servo targets, and query measured state through the same Python interface regardless of the simulator.
 
@@ -13,15 +15,24 @@ The pinned source is LimX's [TRON 2 firmware release](https://www.limxdynamics.c
 **Pickup and training integration.** See the [P0 and P1 validation report (Chinese)](validation/pickup.zh-CN.md).
 After preparing the DACH model and guest, run `python -m examples.tron2_pickup --obstruct` for physical contact, a verified stop, a retreat and a lift. Add `--rgbd` for synchronized head and wrist cameras. For a host-provided scene, see the [Isaac Lab loop](examples/embedded_isaac_lab.py). The [RTX 5080 report](validation/isaac-robodojo.zh-CN.md) covers the standalone Lab test, both arms in General Pickup and a scripted scissors grasp on the original layout.
 
-**Related repositories.** The [RoboDojo fork](https://github.com/zengxiong111/tron2-robodojo/tree/tron2) owns the TRON2 scene, gripper fixture and task scoring. The [Fast-RUA fork](https://github.com/zengxiong111/tron2-fast-rua/tree/tron2) runs the pickup through a native stateful environment and records the reward. Both use the `tron2` branch.
+**Related repositories.** The [RoboDojo fork](https://github.com/zengxiong111/tron2-robodojo/tree/tron2) owns the TRON2 scene, gripper fixture and task scoring. The [Fast-RUA fork](https://github.com/zengxiong111/tron2-fast-rua/tree/main) runs the pickup through a native stateful environment and records the reward. Use `main` for Mani-Sim and Fast-RUA, and `tron2` for RoboDojo.
 
-The [fixed-camera report](https://github.com/zengxiong111/tron2-robodojo/blob/tron2/VISION.zh-CN.md) includes raw RGB-D frames and SAM3 localization. The [model trials](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/VISION.zh-CN.md) pair Fast-RUA-4B-SFT decisions with the executed commands and official rewards. The gripper starts aligned with the scissors and the lift path is fixed.
+The [fixed-camera report](https://github.com/zengxiong111/tron2-robodojo/blob/tron2/VISION.zh-CN.md) includes raw RGB-D frames and SAM3 localization. The [model trials](https://github.com/zengxiong111/tron2-fast-rua/blob/main/VISION.zh-CN.md) pair Fast-RUA-4B-SFT decisions with the executed commands and official rewards. The gripper starts aligned with the scissors and the lift path is fixed.
 
-The [two-turn pickup trials](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/TURNS.zh-CN.md) use finger geometry to check the close decision, then request another decision from a fresh frame before lifting. The [shared Isaac Lab world](validation/isaac-lab-shared.zh-CN.md) separately tests a selective DACH reset and controller fault recovery while other robots continue stepping.
+The [two-turn pickup trials](https://github.com/zengxiong111/tron2-fast-rua/blob/main/TURNS.zh-CN.md) use finger geometry to check the close decision, then request another decision from a fresh frame before lifting. The [shared Isaac Lab world](validation/isaac-lab-shared.zh-CN.md) separately tests a selective DACH reset and controller fault recovery while other robots continue stepping.
 
 ## Reproduce the OEM four-bar grippers
 
-The [kinematic model](tron2_sim/oem_gripper.py) follows the collision preview in [Fast-RUA-TRON2 at 67b8b5f](https://github.com/bcTiann/Fast-RUA-TRON2/tree/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0). It verifies the SHA-256 hashes of the manifest, `robot_grasper.xml` and all 40 STL files. Meshes are distributed separately. Skip the download and environment variables if the complete model is already in `runtime/build/oem/DACH_TRON2A`.
+The [kinematic model](tron2_sim/oem_gripper.py) follows the collision preview in [Fast-RUA-TRON2 at 67b8b5f](https://github.com/bcTiann/Fast-RUA-TRON2/tree/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0). It verifies the SHA-256 hashes of the manifest, `robot_grasper.xml` and all 40 STL files. Meshes are distributed separately. Skip cloning, downloading and setting environment variables if the complete model is already in `runtime/build/oem/DACH_TRON2A`.
+
+Run from the root of this repository in an activated Python environment. If the deployment repository is missing, prepare a new sibling checkout with these two commands.
+
+```bash
+git clone https://github.com/bcTiann/Fast-RUA-TRON2.git ../Fast-RUA-TRON2
+git -C ../Fast-RUA-TRON2 checkout 67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0
+```
+
+Run the five-opening sweep and tests below. For the dual-arm rehearsal, continue with [Fast-RUA's gripper preview](https://github.com/zengxiong111/tron2-fast-rua/blob/main/README.md#oem-gripper-preview).
 
 ```bash
 python -m pip install -e '.[mujoco]'
@@ -242,7 +253,7 @@ If the controller guest already runs on a separate terminal or computer, install
 python -m pip install "tron2-mani-sim @ git+https://github.com/zengxiong111/tron2-mani-sim.git@v0.2.0"
 ```
 
-The guest build and launcher are supplied by the repository checkout.
+The repository checkout supplies the guest build and launcher. Use the `main` checkout and the [OEM setup](#reproduce-the-oem-four-bar-grippers) for the four-bar preview.
 
 After starting the guest and a simulation plant with `--serve`, a benchmark may submit joint and Cartesian goals:
 
@@ -396,8 +407,8 @@ may opt into `fixed_head=(pitch, yaw)`. MuJoCo requires direct unit-gain torque 
 use `IsaacAdapter(articulation, dt=.001, limits=torque_pairs, joint_limits=position_pairs)` with
 a metre-scale stage, a NumPy articulation and zero implicit gains on the controlled joints.
 The host sets other efforts first. Kit 5.1 clears unselected efforts during indexed writes, so
-the adapter merges the host's current values for that instance. The first online target is one
-DACH instance per World. Shared-World multi-instance activation has only offline coverage.
+the adapter merges the host's current values for that instance. This example uses one DACH instance per World.
+For multiple instances and selective resets, see the [shared Isaac Lab trials](validation/isaac-lab-shared.zh-CN.md).
 
 See the complete [MuJoCo](examples/embedded_mujoco.py) and [Isaac](examples/embedded_isaac.py)
 hosts, [agent waits](examples/agent_wait.py), [trajectory and cancellation](examples/trajectory_servo_j.py),
@@ -434,6 +445,15 @@ A busy camera returns `None` on another capture request. In standalone mode a de
 can advance at most 12 physics steps. Excess wall time is counted in
 `env.loop.discarded_wall_steps * plant.dt` and expires immediately. Only completed steps advance
 the simulation clock. Embedded hosts still own their step schedule.
+
+```bash
+# Set USE_HVF=1 on Apple Silicon or MUJOCO_GL=egl for headless MuJoCo on Ubuntu.
+python -m examples.parallel_benchmark --backend mujoco --matrix agent_wait --render --render-process --episodes-per-worker 5
+
+# Short four-worker trial on one Ubuntu GPU
+"$ISAAC_PYTHON" -m examples.parallel_benchmark --backend isaac --matrix scaling --workers 4 \
+  --gpu-ids 0 --kit-startup serial --isaac-reset soft --warmup 0 --episodes-per-worker 2 --repeats 1
+```
 
 The Isaac benchmark initializes one Kit at a time by default and starts all guests together.
 Its fixed-base DACH workers reset scene objects without restarting an active World. Use

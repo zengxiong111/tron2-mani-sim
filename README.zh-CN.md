@@ -1,24 +1,35 @@
 # TRON2-Mani-Sim
 
+[English](README.md) · **简体中文**
+
 [![适配的 TRON 2 固件](validation/badges/firmware.svg)](runtime/manifest.json)
 [![MuJoCo 在 Ubuntu 上的测试状态](validation/badges/mujoco.svg)](validation/upstream.json)
 [![Isaac Sim 在 Ubuntu 上的测试状态](validation/badges/isaac.svg)](validation/upstream.json)
 
-[English](README.md) · [工作原理](#仿真控制器的工作原理) · [快速复现](#快速复现) · [移动底盘版](#移动底盘版) · [Benchmark API](README.md#benchmark-api) · [每周更新与实测](#每周更新与实测) · [实测结果](validation/README.md)
+[原厂夹爪](#复现原厂四连杆夹爪) · [工作原理](#仿真控制器的工作原理) · [快速复现](#快速复现) · [移动底盘版](#移动底盘版) · [Benchmark API](#benchmark-api) · [每周更新与实测](#每周更新与实测) · [实测结果](validation/README.md)
 
 TRON2-Mani-Sim 让 Benchmark 通过同一套 Python 接口在 MuJoCo 和 Isaac Sim 中控制 TRON 2 双臂。控制器来自逐际动力 [TRON 2 固件版本记录](https://www.limxdynamics.com/zh/documents/920624900388032512) 中 2026-12-14 发布的 **主控软件 V2.8.7**。原版 ARM64 双臂运控插件运行在隔离的 QEMU 虚拟机中，仿真器在宿主机上运行。
 
 **抓取与训练接入**　见 [P0、P1 实测与复现](validation/pickup.zh-CN.md)。准备好 DACH 模型和原厂镜像后，可用 `python -m examples.tron2_pickup --obstruct` 运行接触、停止确认、后撤和提起。加 `--rgbd` 可同时采集三路 RGB-D。[RTX 5080 实测](validation/isaac-robodojo.zh-CN.md)提供 Isaac Lab 双臂测试、RoboDojo 官方剪刀场景的脚本抓取和复现命令。
 
-**跨仓库使用**　本仓库负责控制器与仿真适配。[TRON2 RoboDojo](https://github.com/zengxiong111/tron2-robodojo/blob/tron2/TRON2.zh-CN.md)负责场景、夹爪和任务判分。[TRON2 Fast-RUA](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/TRON2.zh-CN.md)通过原生环境接口提交动作并记录奖励。两个项目的适配代码均在 `tron2` 分支。
+**跨仓库使用**　本仓库负责控制器与仿真适配。[TRON2 RoboDojo](https://github.com/zengxiong111/tron2-robodojo/blob/tron2/TRON2.zh-CN.md)负责场景、夹爪和任务判分。[TRON2 Fast-RUA](https://github.com/zengxiong111/tron2-fast-rua/blob/main/TRON2.zh-CN.md)通过原生环境接口提交动作并记录奖励。Mani-Sim 与 Fast-RUA 使用 `main` 分支，RoboDojo 使用 `tron2` 分支。
 
-[固定相机与 SAM3 记录](https://github.com/zengxiong111/tron2-robodojo/blob/tron2/VISION.zh-CN.md)提供 RGB-D 原始帧和深度检查。[模型与延迟实测](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/VISION.zh-CN.md)展示 Fast-RUA-4B-SFT 如何在预对准的布局中选择闭爪或保持开爪，包含两种指令的原始输出和官方判分。
+[固定相机与 SAM3 记录](https://github.com/zengxiong111/tron2-robodojo/blob/tron2/VISION.zh-CN.md)提供 RGB-D 原始帧和深度检查。[模型与延迟实测](https://github.com/zengxiong111/tron2-fast-rua/blob/main/VISION.zh-CN.md)展示 Fast-RUA-4B-SFT 如何在预对准的布局中选择闭爪或保持开爪，包含两种指令的原始输出和官方判分。
 
-[两轮抓取实测](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/TURNS.zh-CN.md)结合深度和指间几何判断是否闭爪，再用新画面与夹指行程决定是否抬升。另在 [Isaac Lab 共享世界](validation/isaac-lab-shared.zh-CN.md)中验证了指定机器人单独复位、其他环境持续步进和延迟故障恢复。
+[两轮抓取实测](https://github.com/zengxiong111/tron2-fast-rua/blob/main/TURNS.zh-CN.md)结合深度和指间几何判断是否闭爪，再用新画面与夹指行程决定是否抬升。另在 [Isaac Lab 共享世界](validation/isaac-lab-shared.zh-CN.md)中验证了指定机器人单独复位、其他环境持续步进和延迟故障恢复。
 
 ## 复现原厂四连杆夹爪
 
-[原厂模型](tron2_sim/oem_gripper.py)沿用 [Fast-RUA-TRON2 67b8b5f](https://github.com/bcTiann/Fast-RUA-TRON2/tree/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0) 的碰撞预演几何。加载时检查清单、`robot_grasper.xml` 和全部 40 个 STL 的 SHA-256。网格单独准备。已有完整的 `runtime/build/oem/DACH_TRON2A` 目录时，可跳过下面的下载与环境变量设置。
+[原厂模型](tron2_sim/oem_gripper.py)沿用 [Fast-RUA-TRON2 67b8b5f](https://github.com/bcTiann/Fast-RUA-TRON2/tree/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0) 的碰撞预演几何。加载时检查清单、`robot_grasper.xml` 和全部 40 个 STL 的 SHA-256。网格单独准备。已有完整的 `runtime/build/oem/DACH_TRON2A` 目录时，可跳过下面的仓库克隆、下载与环境变量设置。
+
+请先激活 Python 环境，进入本仓库根目录。如果尚无真机部署仓库，可用下面两条命令在同级目录准备对应版本。
+
+```bash
+git clone https://github.com/bcTiann/Fast-RUA-TRON2.git ../Fast-RUA-TRON2
+git -C ../Fast-RUA-TRON2 checkout 67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0
+```
+
+运行以下命令测量五档开度并执行测试。若要预演双臂动作，接着看 [Fast-RUA 原厂夹爪预演](https://github.com/zengxiong111/tron2-fast-rua/blob/main/README.zh-CN.md#原厂夹爪预演)。
 
 ```bash
 python -m pip install -e '.[mujoco]'
@@ -50,6 +61,20 @@ feedback = parallel_grip(sliders_m, requested_opening=0)
 - [相机](tron2_sim/observation.py)按 `head / left_wrist / right_wrist` 读取 `d455_depth / d405_left / d405_right`。返回帧的 `to_world` 和 `to_pixel` 使用 `base_Link`。单个外置相机可用 `frame.in_base(T_world_base)`，保留相机身份。原图与内参共享，腕部安装仍是示意值。
 - `left_ee_pose` 是控制器在基座系下的左臂 SDK TCP 七元组。抓取点沿其局部 −Z 偏移，六章提示词为 30 mm，默认 v1 为 42 mm。不能把偏移再加到仿真 `grip_tcp` 上。平行夹爪沿局部 X 轴闭合，真机夹爪沿局部 Y 轴闭合，迁移轨迹前需重新规划。
 - `parallel_grip` 只读取 80 mm 夹具的两指行程和最后一次显式开度请求。0 表示闭合，1 表示全开。请求全开时 `holding=False`，其余情况为 `None`。它不改变驱动、触觉估计或任务得分，也不模拟真机的速度和力度档位。
+
+## 支持范围
+
+| 组件 | 支持内容 |
+| --- | --- |
+| 控制器 | 原厂 V2.8.7 ARM64 双臂插件 |
+| 仿真器 | MuJoCo 与使用 CPU PhysX 的 Isaac Sim，见[实测版本](validation/upstream.json) |
+| 关节顺序 | 左臂 7 轴、右臂 7 轴、头部俯仰、头部偏航 |
+| 指令 | MoveJ、MoveP、MoveL（含多路点过渡）、ServoJ、ServoP |
+| 臂组 | 0 为左臂，1 为右臂，2 为双臂 |
+| 状态 | 关节位置、速度、加速度和力矩，以及控制器正运动学计算的末端位姿 |
+| 测试 | Move 与 Servo 联机测试、8 N·m 肘部扰动、多目标连续执行 |
+
+本软件仅用于隔离仿真。虚拟机不挂载宿主磁盘，不连接机器人设备或桥接网络。两个转发端口都绑定到宿主机回环地址。请通过仓库提供的启动脚本运行虚拟机。
 
 ## 仿真控制器的工作原理
 
@@ -111,6 +136,8 @@ tau = clip(tau_ff + kp * (q_ref - q) + kd * (dq_ref - dq), tau_min, tau_max)
 
 ## 快速复现
 
+以下步骤适用于 x86-64 Ubuntu 24.04。请使用获授权的官方固件包。
+
 ```bash
 sudo apt-get update
 sudo apt-get install -y qemu-system-arm cpio curl dpkg python3-venv
@@ -122,6 +149,13 @@ python -m pip install -e '.[mujoco]'
 curl -fL --retry 3 -o robot-tron2-r-2.8.7.20261208101919.tar.gz \
   https://oss.limxdynamics.com/uploads/download/2026/12/14/robot-tron2-r-2.8.7.20261208101919.tar.gz
 python runtime/prepare.py --firmware robot-tron2-r-2.8.7.20261208101919.tar.gz
+```
+
+固件包 SHA-256 为 `79da6d7ef144803e5cb2b62dc765e3eb10d970356d6f719b0ecf357c017f4ae4`。准备脚本会提取 33 个控制器文件和 28 个模型文件，校验 29 个 Debian ARM64 软件包并构建虚拟机。也可以用 `--install` 指定待校验的安装目录，用 `--debs-cache` 指定离线软件包缓存。
+
+在第一个终端启动虚拟机。
+
+```bash
 bash runtime/run_vm.sh
 ```
 
@@ -140,7 +174,9 @@ ISAAC_PYTHON=/path/to/isaac/python
 "$ISAAC_PYTHON" -m tron2_sim --backend isaac --probe --out results/isaac-probe
 ```
 
-通过标准为 `metrics.json` 中的 `pass_functional` 和 `perturbation_test.passed` 均为 `true`，同时虚拟机日志包含 `LAB-END status=0`。接入自己的场景请参见[自定义物理循环](README.md#custom-physics-loop)和[多目标示例](examples/sequence.py)。
+每次独立运行都要重启虚拟机。输出包括 `trace.csv` 和 `metrics.json`，虚拟机日志保存在 `runtime/results/session-*/arm.log`。省略 `--probe` 时只验证 MoveJ。若需持续运行内置仿真并接收外部请求，使用 `--serve`。
+
+带扰动测试的通过标准为 `metrics.json` 中的 `pass_functional` 和 `perturbation_test.passed` 均为 `true`，同时虚拟机日志包含 `LAB-END status=0`。接入自己的场景请参见[自定义物理循环](#自定义物理循环)和[多目标示例](examples/sequence.py)。
 
 从 v0.1.0 升级时，Python 发行包名已改为 `tron2-mani-sim`，导入名仍为 `tron2_sim`。请使用新的虚拟环境或卸载旧发行包，并将原 `runtime/build` 移到其他目录后重新运行固件构建，以获得新的运动网关。
 
@@ -152,9 +188,57 @@ python -m examples.motion_suite --backend mujoco --out results/mujoco-motion.jso
 "$ISAAC_PYTHON" -m examples.motion_suite --backend isaac --out results/isaac-motion.json
 ```
 
-如果控制器和仿真器部署在两台物理机，请按照[双机模式](README.md#separate-controller-and-simulator-computers)转发电机端口和运控服务端口。
+如果控制器和仿真器部署在两台物理机，请按照[双机模式](#双机模式)转发电机端口和运控服务端口。
 
 固定底座 DACH_TRON2A 在 Ubuntu 上实测了双臂 MoveJ、MoveP、MoveL、ServoJ、ServoP 和闭环扰动响应。Isaac 使用 CPU PhysX，完整物理模型一致性和其他控制器子系统仍需进一步验证。运行日志、官方固件和虚拟机镜像保存在本机，适配层源码采用 Apache-2.0。
+
+## Benchmark API
+
+控制器虚拟机在另一终端或计算机上运行时，可将客户端装到已有的基准测试环境。以下示例安装 v0.2.0 客户端。要使用本文的原厂夹爪预演，请从 `main` 分支按上文步骤安装。
+
+```bash
+python -m pip install "tron2-mani-sim @ git+https://github.com/zengxiong111/tron2-mani-sim.git@v0.2.0"
+```
+
+虚拟机构建与启动脚本在仓库中。先启动虚拟机和带 `--serve` 的仿真进程，再从评测端发送目标。
+
+```python
+from tron2_sim import ControllerClient
+
+controller = ControllerClient()
+controller.wait_ready(timeout=30)
+goal = [0.0] * 14
+goal[3], goal[10] = -0.22, -0.19
+response = controller.move_j(goal, duration=2.0)
+print(response)  # 控制器是否受理请求
+```
+
+Move 返回控制器的服务响应。执行期间要保持电机通信，并根据[实测反馈](#benchmark-如何判断到位)判断到位。虚拟机先按原厂 URDF 限位检查关节目标，控制器再施加自身约束。
+
+### 运动接口
+
+| Python 方法 | 参数和用途 |
+| --- | --- |
+| `move_j(positions, duration, target_group=2)` | 7 或 14 个关节角，单位为弧度 |
+| `move_p(poses, duration, target_group=2)` | 笛卡尔终点规划 |
+| `move_l(poses, duration, target_group=2)` | 笛卡尔直线路径规划 |
+| `move_l_waypoints(waypoints)` | 多个笛卡尔路点及各自的时间参数和过渡半径 |
+| `servo_j(positions, target_group=2)` | 连续发送关节空间伺服目标 |
+| `servo_p(poses, target_group=2)` | 连续发送笛卡尔空间伺服目标 |
+| `get_joint_state()` | 最近一帧 16 路仿真反馈 |
+| `get_ee_pose()` | 控制器按实测关节角计算的双臂末端位姿，形状为 `(2, 7)` |
+
+笛卡尔位姿采用 `base_Link` 坐标系，格式为 `[x,y,z,qw,qx,qy,qz]`，位置单位为米，四元数的标量在前。双臂目标按先左后右的顺序展平。单臂传 7 个值，并指定对应臂组。详见 [V2.8.7 SDK 指南](https://www.limxdynamics.com/en/documents/856848486581276672)。
+
+```python
+# 从可达且稳定的姿态开始，规划期间保持电机通信。
+poses = controller.get_ee_pose()
+left = poses[0].copy()
+left[0] += 0.02
+controller.move_l(left, duration=1.0, target_group=0)
+```
+
+多路点 MoveL 使用 `tron2_sim.motion.cartesian_waypoint`。在 `execution_duration`、`execution_speed` 和 `execution_acc` 中选择一个正值，并设置 `blending_radius`。单路点也可用 `move_l(left, target_group=0, speed=0.04)` 或 `move_l(left, target_group=0, acceleration=0.2)`。完整示例见[运动测试](examples/motion_suite.py)。
 
 ## 仿真时间插值与虚拟机池
 
@@ -255,7 +339,7 @@ Arm 插件没有头部姿态保持功能。
 缺少两个头关节的模型需显式传入 `fixed_head=(pitch, yaw)`。MuJoCo 要求单位增益的直接力矩执行器。
 Isaac 使用 `IsaacAdapter(articulation, dt=.001, limits=力矩范围, joint_limits=位置范围)`，要求米制场景、NumPy
 接口和受控关节零隐式增益。宿主先写入夹爪指令。Kit 5.1 部分写入力矩会清空其他轴，适配器读取并保留该实例的其他轴指令。
-本轮联机验证每个 World 只接入一个固定式 DACH 实例。共享 World 的多实例目前只有离线测试。
+本示例在每个 World 中接入一个固定式 DACH 实例。多实例联机运行与独立复位见 [Isaac Lab 共享世界实测](validation/isaac-lab-shared.zh-CN.md)。
 
 完整示例见 [MuJoCo 外部场景](examples/embedded_mujoco.py)、[Isaac 外部场景](examples/embedded_isaac.py)、
 [推理等待](examples/agent_wait.py)、[轨迹和取消](examples/trajectory_servo_j.py)、[交替复位](examples/reset_benchmark.py)
@@ -278,6 +362,18 @@ MuJoCo 可用 `MuJoCoCamera` 把 RGB 读回移出物理线程。在物理线程�
 在本机 Apple Silicon 长等待试验中，独立进程通过 10/10，独立线程通过 9/10。
 这两个样本量都不足以确认长期稳定性。
 
+```python
+from tron2_sim import MuJoCoCamera, VMPool
+
+with MuJoCoCamera(plant.model) as rgb, VMPool() as pool, pool.acquire(plant) as env:
+    observed = env.runtime.snapshot()
+    image = rgb.try_capture(plant.data)
+    while not image.done():
+        env.loop.tick()
+    pixels = image.result()
+    # 将图像和对应的观测一起送给推理线程，保持物理循环运行。
+```
+
 独立模式下，每次反馈最多推进 12 步。长停顿后超出预算的墙钟时间记入
 `env.loop.discarded_wall_steps * plant.dt`，后续不追赶这部分时间。动作按实际完成的物理步插值。
 外部场景仍由宿主决定步进频率。原有 250 毫秒断流保护和轨迹拒绝条件保持不变。
@@ -296,6 +392,74 @@ Isaac 并行基准默认在前一个 Kit、场景和相机就绪后再启动下�
 `--kit-startup parallel` 与 `--isaac-reset hard` 可分别复测同时启动和每轮停启 World。
 其他程序的 `create_plant()` 保持原有完整复位语义，DAM 仅支持完整复位。
 后续四路短测两批共完成 16/16 个控制回合。详见[启动与渲染实测](validation/render_startup.md)。
+
+### 连续发送 Servo 目标
+
+以下外部客户端示例按墙钟时间发送指令。请保持长连接。原厂插件优先执行 Move，因此要先根据实测反馈确认上一次 Move 已完成。
+
+```python
+import time
+
+controller.wait_ready(servo=True)
+current = list(controller.get_joint_state().positions[:14])
+with controller.servo_stream() as servo:
+    start = time.monotonic()
+    for i in range(80):
+        q = current.copy()
+        q[3] -= 0.04 * i / 79
+        servo.servo_j(q)
+        time.sleep(max(0, start + (i + 1) / 40 - time.monotonic()))
+```
+
+Servo 的返回值确认指令已发布到 MROS 主题，实际运动以反馈为准。虚拟机只运行 Arm 插件。ServoJ 使用 7 或 14 个手臂通道和固件配置的滤波器，两个头部通道保留在电机反馈中。原厂 SDK 的 16 通道 ServoJ 和头部运动服务需要头部控制器。官方 SDK 建议频率为 300 Hz，本示例按 40 Hz 发布指令，实际时序受宿主机影响。
+
+### 自定义物理循环
+
+自定义场景可以直接使用电机桥。位置、速度、加速度和力矩按 `tron2_sim.NAMES` 排序，单位依次为 rad、rad/s、rad/s² 和 N·m。[力矩计算](#一轮电机闭环)接收 16 对电机限值并返回每个轴的力矩。
+
+```python
+from tron2_sim import MotorBridge
+
+def run_scene(plant, should_stop, steps_due):
+    # plant.state() 返回 JointState，plant.limits 的形状为 (16, 2)。
+    with MotorBridge() as bridge:
+        while not should_stop():
+            command = bridge.exchange(plant.state()).command
+            if command is None:
+                continue  # 重复发送初始姿态，等待插件响应。
+            for _ in range(steps_due()):
+                state = plant.state()
+                tau = command.effort(state.positions, state.velocities, plant.limits)
+                plant.step(tau, [0.0] * 16)  # 16 路电机力矩，无外部负载
+```
+
+评测程序提供 `should_stop()` 和返回本轮物理步数的 `steps_due()`。也可直接用 [SimulationLoop](tron2_sim/runner.py) 管理节拍和追赶步数。更换端口时，在启动 `runtime/run_vm.sh` 时设置 `HIL_STATE_PORT` 和 `HIL_CONTROL_PORT`，并将相应端口传给 `MotorBridge` 和 `ControllerClient`。
+
+[多目标示例](examples/sequence.py)展示了完整的评测循环。
+
+```bash
+# 先启动新的虚拟机。
+python -m examples.sequence --backend mujoco --out results/mujoco-sequence.json
+```
+
+## 双机模式
+
+在获授权的 Ubuntu 控制器主机上启动虚拟机。在仿真机上用 `python runtime/prepare.py --part pc --firmware <archive>` 准备模型，再通过 SSH 转发两个回环端口。
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes \
+  -L 127.0.0.1:28478:127.0.0.1:28477 \
+  -L 127.0.0.1:28480:127.0.0.1:28479 user@controller-host
+```
+
+保持隧道连接，在仿真机的另一终端运行以下检查。
+
+```bash
+python -m tron2_sim --backend mujoco --port 28478 --control-port 28480 \
+  --probe --out results/split-probe
+```
+
+QEMU 与 SSH 转发端口各自绑定在本机回环地址上。SSH 连接也可以通过 ZeroTier 等私有网络建立。
 
 ## 移动底盘版
 
@@ -361,3 +525,11 @@ print(state.chassis_pose, state.base_pose, state.lift, state.wheel_speeds)
 3. **同步发布。** 两种仿真器全部通过后，GitHub 托管任务将实测记录、三枚徽章和兼容的固件适配变更一起提交。如果测试期间 `main` 已更新、校验失败或测试未通过，公开版本和徽章保持不变。下周检查会重试尚未发布的更新，遇到不兼容的改动则需人工审查。
 
 公开仓库的拉取请求只在 GitHub 托管环境运行[离线 CI](.github/workflows/ci.yml)。维护者也可以手动触发 Ubuntu 复测。上游没有变化时，手动复测会保留原发布记录。
+
+## 复现与限制
+
+[实测记录](validation/README.md)列出了各后端的验证结果。固定基座 DACH 的 Isaac 适配器基于原厂 MJCF，去掉地面和目标标记并关闭自碰撞。MuJoCo 使用原始 MJCF。Isaac 使用 CPU PhysX。后端之间的物理与几何一致性、300 Hz 实时闭环仍需验证。
+
+已验证原厂 Arm 插件的 MoveJ、MoveP、MoveL、ServoJ 和 ServoP。网关调用固件的 Move 服务，前三个接口的协议值依次为 0、3、1，Servo 使用结构化主题。头部、底盘和末端工具标定需要分别接入。控制器在仿真序列号下报告摩擦补偿回退到重力与负载补偿。
+
+仓库提供源代码和校验清单。官方固件、虚拟机镜像、电机二进制文件、网格和 Isaac Sim 需在本地准备。适配层源码采用 Apache-2.0，其他资产与软件遵循各自的许可条款。详见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)。
