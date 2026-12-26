@@ -19,6 +19,39 @@ The [fixed-camera report](https://github.com/zengxiong111/tron2-robodojo/blob/tr
 
 The [two-turn pickup trials](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/TURNS.zh-CN.md) use finger geometry to check the close decision, then request another decision from a fresh frame before lifting. The [shared Isaac Lab world](validation/isaac-lab-shared.zh-CN.md) separately tests a selective DACH reset and controller fault recovery while other robots continue stepping.
 
+## Reproduce the OEM four-bar grippers
+
+The [kinematic model](tron2_sim/oem_gripper.py) follows the collision preview in [Fast-RUA-TRON2 at 67b8b5f](https://github.com/bcTiann/Fast-RUA-TRON2/tree/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0). It verifies the SHA-256 hashes of the manifest, `robot_grasper.xml` and all 40 STL files. Meshes are distributed separately. Skip the download and environment variables if the complete model is already in `runtime/build/oem/DACH_TRON2A`.
+
+```bash
+python -m pip install -e '.[mujoco]'
+export REAL="$PWD/../Fast-RUA-TRON2"
+python "$REAL/harness/scripts/tron2/fetch_mujoco_assets.py"
+export TRON2_OEM_ROOT="$REAL/harness/src/rua_harness/assets/tron2/DACH_TRON2A"
+python -m examples.oem_gripper --offset-mm 30
+python -m unittest discover -s tests -p 'test_oem_gripper.py' -v
+```
+
+The [example](examples/oem_gripper.py) reports both arms' fingertips, grasp points and rigid mesh gaps at five openings. Use 30 mm for the six-chapter prompt or `--offset-mm 42` for v1. Rigid gaps range from about 7.79 to 78.04 mm. Encoder width and object retention require separate measurements.
+
+This preview prescribes linkage poses without a VM, soft pads or grip forces. Use `load_oem_model(cameras=True, tabletop=True)` for three cameras and fixed blocks. The wrist mounts are illustrative. Existing pickup tasks keep their parallel sliders.
+
+## Compare observations with deployment
+
+The [read-only helpers](tron2_sim/deployment.py) follow [Fast-RUA-TRON2 at 67b8b5f](https://github.com/bcTiann/Fast-RUA-TRON2/tree/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0). Use a base pose sampled at exposure time. The [camera adapter](tron2_sim/observation.py) maps `head`, `left_wrist` and `right_wrist` to the three example mounts. Use `frame.in_base(T_world_base)` directly for an external camera. Both projection methods on the returned frame use `base_Link` coordinates and share the original image buffers.
+
+```python
+from tron2_sim.deployment import parallel_grip, pose_matrix, sdk_grasp_point
+
+T_world_base = pose_matrix([*base_xyz, *base_wxyz])
+head = observation.camera_in_base("head", T_world_base)
+point_base_m = head.to_world((u, v))
+grasp_base_m = sdk_grasp_point(left_ee_pose, offset_mm=30)
+feedback = parallel_grip(sliders_m, requested_opening=0)
+```
+
+Apply the local −Z offset only to a controller FK pose (metres and WXYZ). Prompt `tron2` uses 30 mm and `v1` defaults to 42 mm. The parallel fixture has its own TCP and closes along local X, while the deployed gripper closes along local Y. Replan paths for the target tool. The 80 mm fixture reports normalized opening from 0 (closed) to 1 (open). Only a full-open request yields `holding=False`. Other requests leave it unknown. Tactile diagnostics, drives and rewards are unchanged.
+
 ## Supported scope
 
 | Component | Support |

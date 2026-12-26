@@ -1,17 +1,17 @@
 """Expose three images, TCP poses and proprioception from one simulation state."""
 
-from importlib.util import find_spec
 import os
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import threading
 import unittest
+from importlib.util import find_spec
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import numpy as np
 
 from tron2_sim.backends import MODEL_XML
-from tron2_sim.observation import CAMERAS, MuJoCoRGBD, RGBDFrame
+from tron2_sim.observation import CAMERAS, MuJoCoRGBD, RGBDFrame, RobotObservation
 
 
 class ProjectionTests(unittest.TestCase):
@@ -29,6 +29,50 @@ class ProjectionTests(unittest.TestCase):
         uv = self.frame.to_pixel([3., 1.96, 2.98])
         np.testing.assert_allclose(uv, [5.5, 3.5])
         np.testing.assert_allclose(self.frame.to_world(uv, 1.), [2., 1.98, 2.99])
+
+    def test_base_projection_uses_inverse_pose_at_exposure(self):
+        base = np.array([[0., -1., 0., 1.], [1., 0., 0., 2.],
+                         [0., 0., 1., 3.], [0., 0., 0., 1.]])
+        frame = self.frame.in_base(base)
+        np.testing.assert_allclose(frame.to_world((5.5, 3.5)), [-.04, -2., -.02])
+        np.testing.assert_allclose(frame.to_pixel([-.04, -2., -.02]), [5.5, 3.5])
+        np.testing.assert_allclose(base @ frame.T_world_camera, self.frame.T_world_camera)
+        np.testing.assert_allclose(self.frame.to_world((5.5, 3.5)), [3., 1.96, 2.98])
+        for key in ("rgb", "depth_m", "K"):
+            self.assertIs(getattr(frame, key), getattr(self.frame, key))
+        self.assertEqual(frame.capture_time_s, self.frame.capture_time_s)
+
+    def test_base_pose_must_be_rigid(self):
+        for invalid in (np.eye(3), np.diag([1, 1, 1, 0]), np.diag([-1, 1, 1, 1]),
+                        np.diag([2, 1, 1, 1]), np.diag([1, np.nan, 1, 1])):
+            with self.assertRaisesRegex(ValueError, "T_world_base"):
+                self.frame.in_base(invalid)
+        with self.assertRaisesRegex(ValueError, "T_world_camera"):
+            RGBDFrame(self.frame.rgb, self.frame.depth_m, self.frame.K,
+                      np.zeros((4, 4)), .2).in_base(np.eye(4))
+
+    def test_deployment_names_and_explicit_custom_mounts(self):
+        frames = {name: RGBDFrame(self.frame.rgb + i, self.frame.depth_m, self.frame.K,
+                                  self.frame.T_world_camera, .2)
+                  for i, name in enumerate(reversed(CAMERAS))}
+        obs = RobotObservation(1, 2, .2, (), np.array([]), np.array([]),
+                               np.eye(4), np.eye(4), {}, {}, frames)
+        for name, scene in zip(("head", "left_wrist", "right_wrist"), CAMERAS):
+            self.assertIs(obs.camera_in_base(name, np.eye(4)).rgb, frames[scene].rgb)
+        frames["external"] = frames.pop("d455_depth")
+        with self.assertRaisesRegex(ValueError, "missing camera"):
+            obs.camera_in_base("head", np.eye(4))
+        with self.assertRaisesRegex(ValueError, "unknown deployment"):
+            obs.camera_in_base("external", np.eye(4))
+        custom = {"head": "external"}
+        self.assertIs(obs.camera_in_base("head", np.eye(4), camera_map=custom).rgb,
+                      frames["external"].rgb)
+        with self.assertRaisesRegex(ValueError, "missing camera"):
+            obs.camera_in_base("left_wrist", np.eye(4), camera_map=custom)
+        for invalid in ({"head": "external", "left_wrist": "external"},
+                        {"external": "head"}, {"head": None}):
+            with self.assertRaises(ValueError):
+                obs.camera_in_base("head", np.eye(4), camera_map=invalid)
 
     def test_invalid_depth_and_out_of_image(self):
         frame = self.frame
@@ -62,8 +106,8 @@ class ObservationTests(unittest.TestCase):
 
     def test_rig_rejects_invalid_layout_before_opening_gl(self):
         model = self.model()
-        for args in (dict(cameras=CAMERAS[:2]), dict(cameras=CAMERAS[:1] * 3),
-                     dict(tcp_sites=("left_tcp", "left_tcp")), dict(joints=("roll", "roll"))):
+        for args in ({"cameras": CAMERAS[:2]}, {"cameras": CAMERAS[:1] * 3},
+                     {"tcp_sites": ("left_tcp", "left_tcp")}, {"joints": ("roll", "roll")}):
             with self.assertRaises(ValueError):
                 MuJoCoRGBD(model, **args)
         model.cam_orthographic[0] = 1
@@ -105,7 +149,7 @@ class ObservationTests(unittest.TestCase):
         m = self.model()
         d = mj.MjData(m)
         d.qpos[0], d.qvel[0], d.time = np.pi / 2, .5, .04
-        args = dict(episode_id=3, step_id=40, left_gripper={"opening": .25}, right_gripper={"opening": .75})
+        args = {"episode_id": 3, "step_id": 40, "left_gripper": {"opening": .25}, "right_gripper": {"opening": .75}}
         with patch.object(mj, "Renderer", Renderer), MuJoCoRGBD(m, joints=("roll",)) as rig:
             future = rig.try_capture(d, **args)
             try:

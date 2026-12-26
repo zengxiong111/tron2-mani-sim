@@ -5,8 +5,9 @@ Pixels use (u, v) with the top left pixel center at (0, 0). Depth is optical Z
 in meters. All capture times are MuJoCo simulation seconds at exposure.
 """
 
+from collections.abc import Mapping
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from xml.etree import ElementTree as ET
 
 import numpy as np
@@ -14,8 +15,20 @@ import numpy as np
 from .camera import MuJoCoCamera
 from .protocol import NAMES
 
-
 CAMERAS = ("d455_depth", "d405_left", "d405_right")
+_BASE_CAMERAS = dict(zip(("head", "left_wrist", "right_wrist"), CAMERAS))
+
+
+def _rigid_transform(value, name):
+    T = np.asarray(value)
+    if (T.shape != (4, 4) or T.dtype.kind not in "fiu" or not np.isfinite(T).all()
+            or not np.allclose(T[3], [0, 0, 0, 1], rtol=0, atol=1e-7)):
+        raise ValueError(f"{name} must be a finite 4x4 rigid transform")
+    T = T.astype(float, copy=False)
+    R = T[:3, :3]
+    if not np.allclose(R.T @ R, np.eye(3), rtol=0, atol=1e-6) or np.linalg.det(R) <= 0:
+        raise ValueError(f"{name} must contain a proper rotation")
+    return T
 
 
 def add_wrist_cameras(root):
@@ -42,6 +55,19 @@ class RGBDFrame:
     K: np.ndarray
     T_world_camera: np.ndarray
     capture_time_s: float
+
+    def in_base(self, T_world_base):
+        """Express this exposure in base_Link using the base pose at capture.
+
+        T_world_base maps base points into the original world, in metres.
+        In the returned frame, 'world' in T_world_camera and to_world/to_pixel
+        denotes base_Link. The image, depth and intrinsics arrays are shared.
+        """
+        base = _rigid_transform(T_world_base, "T_world_base")
+        camera = _rigid_transform(self.T_world_camera, "T_world_camera")
+        R = base[:3, :3].T
+        T = _pose(R @ (camera[:3, 3] - base[:3, 3]), R @ camera[:3, :3])
+        return replace(self, T_world_camera=T)
 
     def to_pixel(self, xyz):
         """Project a world point to continuous pixel coordinates."""
@@ -85,6 +111,24 @@ class RobotObservation:
     left_gripper: dict
     right_gripper: dict
     cameras: dict[str, RGBDFrame]
+
+    def camera_in_base(self, name, T_world_base, *, camera_map=None):
+        """Read head/left_wrist/right_wrist in base_Link without changing the scene.
+
+        Supply a deployment-name to scene-name mapping for custom mounts. It
+        replaces the defaults and may cover a subset. A name does not certify
+        calibration or imply that an external camera is mounted on the robot.
+        """
+        if name not in _BASE_CAMERAS:
+            raise ValueError(f"unknown deployment camera: {name}")
+        names = _BASE_CAMERAS if camera_map is None else camera_map
+        if (not isinstance(names, Mapping) or not names.keys() <= _BASE_CAMERAS.keys()
+                or not all(isinstance(value, str) and value for value in names.values())
+                or len(set(names.values())) != len(names)):
+            raise ValueError("expected distinct scene names for known deployment cameras")
+        if name not in names or names[name] not in self.cameras:
+            raise ValueError(f"missing camera for {name}")
+        return self.cameras[names[name]].in_base(T_world_base)
 
 
 def _pose(position, matrix):

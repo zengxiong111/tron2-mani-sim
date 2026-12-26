@@ -16,6 +16,41 @@ TRON2-Mani-Sim 让 Benchmark 通过同一套 Python 接口在 MuJoCo 和 Isaac S
 
 [两轮抓取实测](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/TURNS.zh-CN.md)结合深度和指间几何判断是否闭爪，再用新画面与夹指行程决定是否抬升。另在 [Isaac Lab 共享世界](validation/isaac-lab-shared.zh-CN.md)中验证了指定机器人单独复位、其他环境持续步进和延迟故障恢复。
 
+## 复现原厂四连杆夹爪
+
+[原厂模型](tron2_sim/oem_gripper.py)沿用 [Fast-RUA-TRON2 67b8b5f](https://github.com/bcTiann/Fast-RUA-TRON2/tree/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0) 的碰撞预演几何。加载时检查清单、`robot_grasper.xml` 和全部 40 个 STL 的 SHA-256。网格单独准备。已有完整的 `runtime/build/oem/DACH_TRON2A` 目录时，可跳过下面的下载与环境变量设置。
+
+```bash
+python -m pip install -e '.[mujoco]'
+export REAL="$PWD/../Fast-RUA-TRON2"
+python "$REAL/harness/scripts/tron2/fetch_mujoco_assets.py"
+export TRON2_OEM_ROOT="$REAL/harness/src/rua_harness/assets/tron2/DACH_TRON2A"
+python -m examples.oem_gripper --offset-mm 30
+python -m unittest discover -s tests -p 'test_oem_gripper.py' -v
+```
+
+[示例](examples/oem_gripper.py)输出双臂在五档开度下的指尖、抓取点和刚性网格间隙。六章提示词使用 30 mm，旧版 v1 用 `--offset-mm 42`。从闭合到全开，刚性间隙约为 7.79 到 78.04 mm，不能直接作为编码器读数或夹持判断。
+
+此入口按关节位置复现联动，不启动虚拟机，不模拟软指或夹持力。可用 `load_oem_model(cameras=True, tabletop=True)` 添加三路相机与固定色块，腕部外参为示意值。原有抓取任务继续使用平行滑块夹具。
+
+## 与真机对照观测
+
+[只读转换](tron2_sim/deployment.py)采用 [Fast-RUA-TRON2 67b8b5f](https://github.com/bcTiann/Fast-RUA-TRON2/tree/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0) 的约定。下面的输入应来自同一采样时刻。基座位置用米，四元数顺序为 WXYZ。
+
+```python
+from tron2_sim.deployment import parallel_grip, pose_matrix, sdk_grasp_point
+
+T_world_base = pose_matrix([*base_xyz, *base_wxyz])
+head = observation.camera_in_base("head", T_world_base)
+point_base_m = head.to_world((u, v))
+grasp_base_m = sdk_grasp_point(left_ee_pose, offset_mm=30)
+feedback = parallel_grip(sliders_m, requested_opening=0)
+```
+
+- [相机](tron2_sim/observation.py)按 `head / left_wrist / right_wrist` 读取 `d455_depth / d405_left / d405_right`。返回帧的 `to_world` 和 `to_pixel` 使用 `base_Link`。单个外置相机可用 `frame.in_base(T_world_base)`，保留相机身份。原图与内参共享，腕部安装仍是示意值。
+- `left_ee_pose` 是控制器在基座系下的左臂 SDK TCP 七元组。抓取点沿其局部 −Z 偏移，六章提示词为 30 mm，默认 v1 为 42 mm。不能把偏移再加到仿真 `grip_tcp` 上。平行夹爪沿局部 X 轴闭合，真机夹爪沿局部 Y 轴闭合，迁移轨迹前需重新规划。
+- `parallel_grip` 只读取 80 mm 夹具的两指行程和最后一次显式开度请求。0 表示闭合，1 表示全开。请求全开时 `holding=False`，其余情况为 `None`。它不改变驱动、触觉估计或任务得分，也不模拟真机的速度和力度档位。
+
 ## 仿真控制器的工作原理
 
 以“左臂末端沿基座 X 轴前进 2 cm”为例。Benchmark 读取当前末端位姿，将左臂的 `x` 加上 `0.02`，再调用 `move_l`。**官方 Arm 插件负责规划轨迹并生成关节指令，适配层逐步计算电机力矩，物理引擎决定机械臂实际怎么动。** 新的关节状态传回插件，下一轮控制就在这个实测状态上继续。
