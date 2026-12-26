@@ -1,0 +1,47 @@
+{
+  "model": "DACH",
+  "version": "3.3.7",
+  "marker_world_m": [
+    0.48,
+    0.0,
+    0.3
+  ],
+  "joint_names": [
+    "proximal_pitch_L_Joint",
+    "proximal_roll_L_Joint",
+    "proximal_yaw_L_Joint",
+    "elbow_L_Joint",
+    "wrist_yaw_L_Joint",
+    "wrist_pitch_L_Joint",
+    "wrist_roll_L_Joint",
+    "proximal_pitch_R_Joint",
+    "proximal_roll_R_Joint",
+    "proximal_yaw_R_Joint",
+    "elbow_R_Joint",
+    "wrist_yaw_R_Joint",
+    "wrist_pitch_R_Joint",
+    "wrist_roll_R_Joint",
+    "head_pitch_Joint",
+    "head_yaw_Joint"
+  ],
+  "clock": "MuJoCo simulation seconds at exposure",
+  "frame": "world, meters, optical right/down/forward",
+  "calibration": "MJCF d455_depth and illustrative D405 wrist offsets, ideal pinholes without noise",
+  "max_errors": {
+    "static": {
+      "backprojection_error_m": 0.0011038050494215277,
+      "projection_error_px": 0.6705837261070984,
+      "tcp_error_m": 0.0,
+      "mount_error_m": 1.6653345369377348e-16,
+      "skew_s": 0.0
+    },
+    "moving": {
+      "backprojection_error_m": 0.0015534246736070552,
+      "projection_error_px": 0.9379986590088837,
+      "tcp_error_m": 0.0,
+      "mount_error_m": 2.0955000055363631e-16,
+      "skew_s": 0.0
+    }
+  },
+  "passed": true
+}

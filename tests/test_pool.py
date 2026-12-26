@@ -82,6 +82,19 @@ class ServoTests(unittest.TestCase):
 
 
 class PoolTests(unittest.TestCase):
+    def test_optional_guest_cpu_affinity(self):
+        self.assertIsNone(VMPool()._workers[0].host_cpu)
+        with patch.object(os, "sched_getaffinity", return_value={3, 5}, create=True):
+            for cpus in ((3,), (3, 3), (3, 4), (3, 5.0), (3, True)):
+                with self.subTest(cpus=cpus), self.assertRaisesRegex(ValueError, "Linux CPU"):
+                    VMPool(2, guest_cpu_ids=cpus)
+            pool = VMPool(2, guest_cpu_ids=(5, 3))
+            self.assertEqual([vm.host_cpu for vm in pool._workers], [5, 3])
+            with patch("tron2_sim.pool.subprocess.Popen", side_effect=OSError("test")) as launch:
+                with self.assertRaisesRegex(OSError, "test"):
+                    pool._workers[1].start()
+                self.assertEqual(launch.call_args.args[0], ["taskset", "--cpu-list", "3", "bash", "run_vm.sh"])
+
     def test_pool_handshake(self):
         for greeting in (b"RDY1", b"BAD1"):
             sock = Mock()
@@ -166,6 +179,17 @@ class PoolTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "boot"), VMPool(2):
                 pass
             self.assertEqual(stop.call_count, 2)
+
+    @unittest.skipUnless(os.getenv("TRON2_LIVE") == "1", "requires a prepared Arm guest")
+    def test_abort_releases_both_guest_ports(self):
+        vm = _VM(Path("runtime").resolve(), True, 60)
+        self.addCleanup(vm.abort)
+        vm.start()
+        vm.abort()
+        for port in (vm.port, vm.control_port):
+            with socket.socket() as probe:
+                probe.settimeout(.25)
+                self.assertNotEqual(probe.connect_ex(("127.0.0.1", port)), 0)
 
     @unittest.skipUnless(os.getenv("TRON2_LIVE") == "1", "requires a prepared Arm guest")
     def test_guest_exits_on_lost_owner_pipe(self):

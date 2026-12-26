@@ -1,0 +1,202 @@
+{
+  "status": "failed",
+  "engine": "Isaac Lab / PhysX",
+  "num_envs": 16,
+  "reset_env": 15,
+  "requested_steps_per_phase": 40,
+  "controller": "V2.8.7 QEMU",
+  "isaaclab": "0.47.2",
+  "isaacsim": "5.1.0.0",
+  "torch": "2.7.0+cu128",
+  "version_source": "Python distribution versions from importlib.metadata",
+  "isaaclab_module_version": "0.47.2",
+  "kit_threads_requested": 2,
+  "device": "cpu",
+  "dt_s": 0.001,
+  "joint_names": [
+    "proximal_pitch_L_Joint",
+    "proximal_pitch_R_Joint",
+    "proximal_roll_L_Joint",
+    "proximal_roll_R_Joint",
+    "head_yaw_Joint",
+    "proximal_yaw_L_Joint",
+    "proximal_yaw_R_Joint",
+    "head_pitch_Joint",
+    "elbow_L_Joint",
+    "elbow_R_Joint",
+    "wrist_yaw_L_Joint",
+    "wrist_yaw_R_Joint",
+    "wrist_pitch_L_Joint",
+    "wrist_pitch_R_Joint",
+    "wrist_roll_L_Joint",
+    "wrist_roll_R_Joint",
+    "finger_L",
+    "finger_R"
+  ],
+  "instances": 16,
+  "fixed_base": true,
+  "fault_at_step": 833,
+  "unexpected_fault": {
+    "0": {
+      "state": "starting",
+      "error": null,
+      "generation": 1,
+      "steps": 0,
+      "exchanges": 0,
+      "setup_s": null,
+      "episode_id": null,
+      "command_age_ms": null
+    },
+    "1": {
+      "state": "starting",
+      "error": null,
+      "generation": 1,
+      "steps": 0,
+      "exchanges": 0,
+      "setup_s": null,
+      "episode_id": null,
+      "command_age_ms": null
+    },
+    "2": {
+      "state": "starting",
+      "error": null,
+      "generation": 1,
+      "steps": 0,
+      "exchanges": 0,
+      "setup_s": null,
+      "episode_id": null,
+      "command_age_ms": null
+    },
+    "3": {
+      "state": "starting",
+      "error": null,
+      "generation": 1,
+      "steps": 0,
+      "exchanges": 0,
+      "setup_s": null,
+      "episode_id": null,
+      "command_age_ms": null
+    },
+    "4": {
+      "state": "starting",
+      "error": null,
+      "generation": 1,
+      "steps": 0,
+      "exchanges": 0,
+      "setup_s": null,
+      "episode_id": null,
+      "command_age_ms": null
+    },
+    "5": {
+      "state": "starting",
+      "error": null,
+      "generation": 1,
+      "steps": 0,
+      "exchanges": 0,
+      "setup_s": null,
+      "episode_id": null,
+      "command_age_ms": null
+    },
+    "6": {
+      "state": "starting",
+      "error": null,
+      "generation": 1,
+      "steps": 0,
+      "exchanges": 0,
+      "setup_s": null,
+      "episode_id": null,
+      "command_age_ms": null
+    },
+    "7": {
+      "state": "starting",
+      "error": null,
+      "generation": 1,
+      "steps": 0,
+      "exchanges": 0,
+      "setup_s": null,
+      "episode_id": null,
+      "command_age_ms": null
+    },
+    "8": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 32,
+      "exchanges": 16,
+      "setup_s": 14.108299893967342,
+      "episode_id": 648037550522369,
+      "command_age_ms": 74.60768695455045
+    },
+    "9": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 4,
+      "exchanges": 2,
+      "setup_s": 14.766403156972956,
+      "episode_id": 648037550522373,
+      "command_age_ms": 36.720395961310714
+    },
+    "10": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 10,
+      "exchanges": 3,
+      "setup_s": 14.656105129048228,
+      "episode_id": 648037550522372,
+      "command_age_ms": 97.92807197663933
+    },
+    "11": {
+      "state": "fault",
+      "error": "ControllerFault: stale motor command",
+      "generation": 1,
+      "steps": 22,
+      "exchanges": 5,
+      "setup_s": 14.366641531989444,
+      "episode_id": 648037550522371,
+      "command_age_ms": null
+    },
+    "12": {
+      "state": "starting",
+      "error": null,
+      "generation": 1,
+      "steps": 0,
+      "exchanges": 0,
+      "setup_s": null,
+      "episode_id": null,
+      "command_age_ms": null
+    },
+    "13": {
+      "state": "starting",
+      "error": null,
+      "generation": 1,
+      "steps": 0,
+      "exchanges": 0,
+      "setup_s": null,
+      "episode_id": null,
+      "command_age_ms": null
+    },
+    "14": {
+      "state": "starting",
+      "error": null,
+      "generation": 1,
+      "steps": 0,
+      "exchanges": 0,
+      "setup_s": null,
+      "episode_id": null,
+      "command_age_ms": null
+    },
+    "15": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 24,
+      "exchanges": 10,
+      "setup_s": 14.341333676013164,
+      "episode_id": 648037550522370,
+      "command_age_ms": 135.6171229854226
+    }
+  },
+  "error": "RuntimeError: faulted row(s): {11: 'ControllerFault: stale motor command'}"
+}

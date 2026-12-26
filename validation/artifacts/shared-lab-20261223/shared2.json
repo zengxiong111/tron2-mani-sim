@@ -1,0 +1,204 @@
+{
+  "status": "passed",
+  "engine": "Isaac Lab / PhysX",
+  "num_envs": 2,
+  "reset_env": 0,
+  "requested_steps_per_phase": 40,
+  "controller": "V2.8.7 QEMU",
+  "isaaclab": "0.47.2",
+  "isaacsim": "5.1.0.0",
+  "torch": "2.7.0+cu128",
+  "version_source": "Python distribution versions from importlib.metadata",
+  "isaaclab_module_version": "0.47.2",
+  "device": "cpu",
+  "dt_s": 0.001,
+  "joint_names": [
+    "proximal_pitch_L_Joint",
+    "proximal_pitch_R_Joint",
+    "proximal_roll_L_Joint",
+    "proximal_roll_R_Joint",
+    "head_yaw_Joint",
+    "proximal_yaw_L_Joint",
+    "proximal_yaw_R_Joint",
+    "head_pitch_Joint",
+    "elbow_L_Joint",
+    "elbow_R_Joint",
+    "wrist_yaw_L_Joint",
+    "wrist_yaw_R_Joint",
+    "wrist_pitch_L_Joint",
+    "wrist_pitch_R_Joint",
+    "wrist_roll_L_Joint",
+    "wrist_roll_R_Joint",
+    "finger_L",
+    "finger_R"
+  ],
+  "instances": 2,
+  "fixed_base": true,
+  "before_reset": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 40,
+      "exchanges": 18,
+      "setup_s": 7.281564372009598,
+      "episode_id": 599684808704002,
+      "command_age_ms": 23.700901016127318
+    },
+    "1": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 67,
+      "exchanges": 37,
+      "setup_s": 7.132541410974227,
+      "episode_id": 599684808704001,
+      "command_age_ms": 14.340883994009346
+    }
+  },
+  "reset_write_and_readback_s": 0.0006157279713079333,
+  "reset_host_step": 1444,
+  "peer_max_abs_change": {
+    "joint_pos": 0.0,
+    "joint_vel": 0.0,
+    "joint_pos_target": 0.0,
+    "joint_vel_target": 0.0,
+    "joint_effort_target": 0.0,
+    "physx_q": 0.0,
+    "physx_dq": 0.0
+  },
+  "selected_q_before": [
+    -2.8482620706427042e-08,
+    -2.7665517876585e-08,
+    -2.579381828127225e-07,
+    -9.280594626126515e-10,
+    9.619633090096613e-08,
+    1.9253752370218535e-08,
+    1.0819443119203243e-09,
+    0.0019354218384250998,
+    -0.10000000149011612,
+    -0.07999999821186066,
+    1.220258099010607e-07,
+    5.682107562243743e-10,
+    6.381105208674853e-07,
+    1.528637767478358e-07,
+    -1.4742039411430596e-06,
+    -3.5776198670234294e-10,
+    0.003774537704885006,
+    -0.004184439778327942
+  ],
+  "selected_q_after": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.14499999582767487,
+    -0.10999999940395355,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "after_reset": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 2,
+      "steps": 40,
+      "exchanges": 16,
+      "setup_s": 6.221457289997488,
+      "episode_id": 599684808704003,
+      "command_age_ms": 9.784588997717947
+    },
+    "1": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1302,
+      "exchanges": 638,
+      "setup_s": 7.132541410974227,
+      "episode_id": 599684808704001,
+      "command_age_ms": 23.984730010852218
+    }
+  },
+  "fault": {
+    "0": {
+      "state": "fault",
+      "error": "ControllerFault: stale motor command",
+      "generation": 2,
+      "steps": 89,
+      "exchanges": 17,
+      "setup_s": 6.221457289997488,
+      "episode_id": 599684808704003,
+      "command_age_ms": null
+    },
+    "1": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1352,
+      "exchanges": 653,
+      "setup_s": 7.132541410974227,
+      "episode_id": 599684808704001,
+      "command_age_ms": 33.944285998586565
+    }
+  },
+  "injected_delay_s": 0.35,
+  "steps_during_stall": 50,
+  "after_recovery": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 3,
+      "steps": 40,
+      "exchanges": 19,
+      "setup_s": 18.028878119017463,
+      "episode_id": 599684808704004,
+      "command_age_ms": 17.247921030502766
+    },
+    "1": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 4939,
+      "exchanges": 2374,
+      "setup_s": 7.132541410974227,
+      "episode_id": 599684808704001,
+      "command_age_ms": 17.113109992351383
+    }
+  },
+  "max_arm_drift_rad": 3.449574478509021e-06,
+  "host_start": 2,
+  "host_steps": 6314,
+  "flushes": 6314,
+  "max_joint_change_after_reset": [
+    0.0043181455694139,
+    1.0418105125427246
+  ],
+  "peak_effort_nm": [
+    0.691436767578125,
+    0.4646354019641876
+  ],
+  "min_base_spacing_m": 3.0,
+  "bases_m": [
+    [
+      0.0,
+      4.096364136785269e-09,
+      -2.9802322387695312e-08
+    ],
+    [
+      3.0,
+      4.096364136785269e-09,
+      -2.9802322387695312e-08
+    ]
+  ],
+  "reset_isolated": true
+}

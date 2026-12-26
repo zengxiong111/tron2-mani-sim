@@ -1,0 +1,320 @@
+{
+  "status": "passed",
+  "engine": "Isaac Lab / PhysX",
+  "num_envs": 8,
+  "reset_env": 7,
+  "requested_steps_per_phase": 40,
+  "controller": "V2.8.7 QEMU",
+  "isaaclab": "0.47.2",
+  "isaacsim": "5.1.0.0",
+  "torch": "2.7.0+cu128",
+  "version_source": "Python distribution versions from importlib.metadata",
+  "isaaclab_module_version": "0.47.2",
+  "device": "cpu",
+  "dt_s": 0.001,
+  "joint_names": [
+    "proximal_pitch_L_Joint",
+    "proximal_pitch_R_Joint",
+    "proximal_roll_L_Joint",
+    "proximal_roll_R_Joint",
+    "head_yaw_Joint",
+    "proximal_yaw_L_Joint",
+    "proximal_yaw_R_Joint",
+    "head_pitch_Joint",
+    "elbow_L_Joint",
+    "elbow_R_Joint",
+    "wrist_yaw_L_Joint",
+    "wrist_yaw_R_Joint",
+    "wrist_pitch_L_Joint",
+    "wrist_pitch_R_Joint",
+    "wrist_roll_L_Joint",
+    "wrist_roll_R_Joint",
+    "finger_L",
+    "finger_R"
+  ],
+  "instances": 8,
+  "fixed_base": true,
+  "before_reset": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 52,
+      "exchanges": 21,
+      "setup_s": 8.472965036984533,
+      "episode_id": 623212639551495,
+      "command_age_ms": 28.034962015226483
+    },
+    "1": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 40,
+      "exchanges": 15,
+      "setup_s": 8.568672919995151,
+      "episode_id": 623212639551496,
+      "command_age_ms": 27.860330999828875
+    },
+    "2": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 70,
+      "exchanges": 29,
+      "setup_s": 8.30879796098452,
+      "episode_id": 623212639551492,
+      "command_age_ms": 44.44983700523153
+    },
+    "3": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 83,
+      "exchanges": 41,
+      "setup_s": 8.18298905499978,
+      "episode_id": 623212639551490,
+      "command_age_ms": 16.048237041104585
+    },
+    "4": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 77,
+      "exchanges": 24,
+      "setup_s": 8.240271751012187,
+      "episode_id": 623212639551491,
+      "command_age_ms": 36.81215504184365
+    },
+    "5": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 53,
+      "exchanges": 16,
+      "setup_s": 8.456219089042861,
+      "episode_id": 623212639551494,
+      "command_age_ms": 61.45243503851816
+    },
+    "6": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 89,
+      "exchanges": 37,
+      "setup_s": 8.12139078299515,
+      "episode_id": 623212639551489,
+      "command_age_ms": 15.59082604944706
+    },
+    "7": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 55,
+      "exchanges": 22,
+      "setup_s": 8.435649605991784,
+      "episode_id": 623212639551493,
+      "command_age_ms": 36.632348026614636
+    }
+  },
+  "reset_write_and_readback_s": 0.0016261879936791956,
+  "reset_host_step": 964,
+  "peer_max_abs_change": {
+    "joint_pos": 0.0,
+    "joint_vel": 0.0,
+    "joint_pos_target": 0.0,
+    "joint_vel_target": 0.0,
+    "joint_effort_target": 0.0,
+    "physx_q": 0.0,
+    "physx_dq": 0.0
+  },
+  "selected_q_before": [
+    2.3444177088549623e-07,
+    1.099809736615498e-07,
+    -4.7609881903554196e-07,
+    -7.744028529543812e-09,
+    1.8161638593028329e-07,
+    1.828400719716683e-08,
+    1.706386698607787e-09,
+    0.0036390479654073715,
+    -0.11400000005960464,
+    -0.08699999749660492,
+    1.5951627574395388e-07,
+    1.5291866661826248e-09,
+    1.0149511808776879e-06,
+    1.9099391579402436e-07,
+    -1.8623964024300221e-06,
+    -3.58464502525635e-09,
+    0.005049406085163355,
+    -0.005671032704412937
+  ],
+  "selected_q_after": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.1589999943971634,
+    -0.11699999868869781,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "after_reset": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1109,
+      "exchanges": 489,
+      "setup_s": 8.472965036984533,
+      "episode_id": 623212639551495,
+      "command_age_ms": 32.43907500291243
+    },
+    "1": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1097,
+      "exchanges": 483,
+      "setup_s": 8.568672919995151,
+      "episode_id": 623212639551496,
+      "command_age_ms": 32.27648400934413
+    },
+    "2": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1127,
+      "exchanges": 465,
+      "setup_s": 8.30879796098452,
+      "episode_id": 623212639551492,
+      "command_age_ms": 41.08197503956035
+    },
+    "3": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1140,
+      "exchanges": 515,
+      "setup_s": 8.18298905499978,
+      "episode_id": 623212639551490,
+      "command_age_ms": 15.815844002645463
+    },
+    "4": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1134,
+      "exchanges": 481,
+      "setup_s": 8.240271751012187,
+      "episode_id": 623212639551491,
+      "command_age_ms": 15.615574026014656
+    },
+    "5": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1110,
+      "exchanges": 538,
+      "setup_s": 8.456219089042861,
+      "episode_id": 623212639551494,
+      "command_age_ms": 15.528676041867584
+    },
+    "6": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1146,
+      "exchanges": 492,
+      "setup_s": 8.12139078299515,
+      "episode_id": 623212639551489,
+      "command_age_ms": 23.860980989411473
+    },
+    "7": {
+      "state": "ready",
+      "error": null,
+      "generation": 2,
+      "steps": 40,
+      "exchanges": 15,
+      "setup_s": 8.958743889001198,
+      "episode_id": 623212639551497,
+      "command_age_ms": 40.70646100444719
+    }
+  },
+  "max_arm_drift_rad": 3.4544659683888312e-06,
+  "host_start": 2,
+  "host_steps": 2019,
+  "flushes": 2019,
+  "max_joint_change_after_reset": [
+    1.0439445972442627,
+    1.0452646017074585,
+    1.0413188934326172,
+    1.0389363765716553,
+    1.0400869846343994,
+    1.0438190698623657,
+    1.0376981496810913,
+    0.005746854934841394
+  ],
+  "peak_effort_nm": [
+    0.4540407359600067,
+    0.46463534235954285,
+    0.4752269685268402,
+    0.4858129918575287,
+    0.49640077352523804,
+    0.5069803595542908,
+    0.5175668001174927,
+    0.7648395895957947
+  ],
+  "min_base_spacing_m": 3.0,
+  "bases_m": [
+    [
+      0.0,
+      4.096364136785269e-09,
+      -2.9802322387695312e-08
+    ],
+    [
+      3.0,
+      4.096364136785269e-09,
+      -2.9802322387695312e-08
+    ],
+    [
+      6.0,
+      4.096364136785269e-09,
+      -2.9802322387695312e-08
+    ],
+    [
+      0.0,
+      3.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      3.0,
+      3.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      6.0,
+      3.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      0.0,
+      6.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      3.0,
+      6.0,
+      -2.9802322387695312e-08
+    ]
+  ],
+  "reset_isolated": true
+}

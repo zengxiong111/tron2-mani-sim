@@ -22,3 +22,4 @@ tron2-isaac-*/
 *.usda
 *.usdc
 *.log
+MUJOCO_LOG.TXT

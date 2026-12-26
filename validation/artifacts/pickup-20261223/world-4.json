@@ -1,0 +1,147 @@
+{
+  "size": 4,
+  "passed": true,
+  "backend": "MuJoCo",
+  "version": "3.3.7",
+  "firmware": "2.8.7",
+  "boot_s": 2.1050094170495868,
+  "wall_s": 0.5000392501242459,
+  "rtf": 0.9999215059132034,
+  "before_reset": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 571,
+      "exchanges": 142,
+      "setup_s": 2.619451334234327,
+      "episode_id": 265179870789633,
+      "command_age_ms": 2.2215410135686398
+    },
+    "1": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 558,
+      "exchanges": 140,
+      "setup_s": 2.631500583142042,
+      "episode_id": 265179870789634,
+      "command_age_ms": 1.2171659618616104
+    },
+    "2": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 555,
+      "exchanges": 137,
+      "setup_s": 2.6332550840452313,
+      "episode_id": 265179870789635,
+      "command_age_ms": 4.200083203613758
+    },
+    "3": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 551,
+      "exchanges": 138,
+      "setup_s": 2.6373419580049813,
+      "episode_id": 265179870789636,
+      "command_age_ms": 2.164083067327738
+    }
+  },
+  "exchange_hz": [
+    247.98053346650175,
+    249.9803764783284,
+    245.98069045467514,
+    249.9803764783284
+  ],
+  "max_arm_drift_rad": 3.1851741825185398e-06,
+  "reset_isolated": true,
+  "injected": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 2,
+      "steps": 286,
+      "exchanges": 73,
+      "setup_s": 2.612365041859448,
+      "episode_id": 265179870789637,
+      "command_age_ms": 2.6929588057100773
+    },
+    "1": {
+      "state": "fault",
+      "error": "ControllerFault: stale motor command",
+      "generation": 1,
+      "steps": 3451,
+      "exchanges": 797,
+      "setup_s": 2.631500583142042,
+      "episode_id": 265179870789634,
+      "command_age_ms": null
+    },
+    "2": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 3449,
+      "exchanges": 862,
+      "setup_s": 2.6332550840452313,
+      "episode_id": 265179870789635,
+      "command_age_ms": 2.6473747566342354
+    },
+    "3": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 3445,
+      "exchanges": 862,
+      "setup_s": 2.6373419580049813,
+      "episode_id": 265179870789636,
+      "command_age_ms": 1.7204168252646923
+    }
+  },
+  "healthy_steps_during_stall": 265,
+  "status": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 2,
+      "steps": 3809,
+      "exchanges": 949,
+      "setup_s": 2.612365041859448,
+      "episode_id": 265179870789637,
+      "command_age_ms": 1.2329588644206524
+    },
+    "1": {
+      "state": "ready",
+      "error": null,
+      "generation": 2,
+      "steps": 21,
+      "exchanges": 5,
+      "setup_s": 3.5975276669487357,
+      "episode_id": 265179870789638,
+      "command_age_ms": 4.227334167808294
+    },
+    "2": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 6972,
+      "exchanges": 1734,
+      "setup_s": 2.6332550840452313,
+      "episode_id": 265179870789635,
+      "command_age_ms": 1.1919168755412102
+    },
+    "3": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 6968,
+      "exchanges": 1738,
+      "setup_s": 2.6373419580049813,
+      "episode_id": 265179870789636,
+      "command_age_ms": 2.192041836678982
+    }
+  },
+  "steps": 9515,
+  "writes": 9515
+}

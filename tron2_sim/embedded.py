@@ -5,6 +5,7 @@ import time
 
 import numpy as np
 
+from .client import JointState
 from .pool import _Lease
 from .reset import validate_initial
 from .runner import MotorCycle
@@ -13,23 +14,38 @@ from .runner import MotorCycle
 class EmbeddedSession(_Lease):
     """Never step, reset or close the host world, even on communication failure."""
 
+    def _prepare_initial(self, initial):
+        """Validate and copy the row on the physics owner before any VM work."""
+        self._check()
+        validate_initial(self.plant, initial)
+        if initial is not None:
+            self.plant.set_initial_state(initial)
+        state = self.plant.read_state()
+        arrays = state.arrays()
+        q, dq = arrays[:2]
+        limits = np.asarray(self.plant.joint_limits)
+        if np.any(q < limits[:, 0] - 1e-6) or np.any(q > limits[:, 1] + 1e-6):
+            raise ValueError("initial pose outside joint limits")
+        if np.max(np.abs(dq)) > 1e-6:
+            raise ValueError("stationary activation requires zero initial velocity")
+        return JointState(*(a.copy() for a in arrays))
+
+    def _activate_shared(self, state, initial):
+        """Run on one serialized I/O worker. Only touch detached feedback."""
+        self._disconnect()
+        self._activate(state, initial, MotorCycle)
+        # Transfer ownership before exposing this new runtime or any handles.
+        self.runtime._owner = self._owner
+        return self.runtime, self._cycle.bridge, self._cycle.feedback, time.monotonic()
+
     def begin_episode(self, *, initial=None):
         self._check()
         if self._cycle is not None:
             raise RuntimeError("end the current episode before beginning another")
         if not math.isclose(self.plant.dt, 0.001, rel_tol=0, abs_tol=1e-10):
             raise ValueError("embedded sessions require a 1 ms physics step")
-        validate_initial(self.plant, initial)
         t = time.monotonic()
-        if initial is not None:
-            self.plant.set_initial_state(initial)
-        state = self.plant.read_state()
-        q, dq, _, _ = state.arrays()
-        limits = np.asarray(self.plant.joint_limits)
-        if np.any(q < limits[:, 0] - 1e-6) or np.any(q > limits[:, 1] + 1e-6):
-            raise ValueError("initial pose outside joint limits")
-        if np.max(np.abs(dq)) > 1e-6:
-            raise ValueError("stationary activation requires zero initial velocity")
+        state = self._prepare_initial(initial)
         self._origin = self._before = None
         self._activate(state, initial, MotorCycle)
         self._setup_s = time.monotonic() - t

@@ -1,0 +1,540 @@
+{
+  "status": "passed",
+  "engine": "Isaac Lab / PhysX",
+  "num_envs": 16,
+  "reset_env": 15,
+  "requested_steps_per_phase": 40,
+  "controller": "V2.8.7 QEMU",
+  "activation_parallelism": 8,
+  "guest_vcpus": 1,
+  "boot_parallelism": 6,
+  "isaaclab": "0.47.2",
+  "isaacsim": "5.1.0.0",
+  "torch": "2.7.0+cu128",
+  "version_source": "Python distribution versions from importlib.metadata",
+  "isaaclab_module_version": "0.47.2",
+  "kit_threads_requested": 2,
+  "device": "cpu",
+  "dt_s": 0.001,
+  "joint_names": [
+    "proximal_pitch_L_Joint",
+    "proximal_pitch_R_Joint",
+    "proximal_roll_L_Joint",
+    "proximal_roll_R_Joint",
+    "head_yaw_Joint",
+    "proximal_yaw_L_Joint",
+    "proximal_yaw_R_Joint",
+    "head_pitch_Joint",
+    "elbow_L_Joint",
+    "elbow_R_Joint",
+    "wrist_yaw_L_Joint",
+    "wrist_yaw_R_Joint",
+    "wrist_pitch_L_Joint",
+    "wrist_pitch_R_Joint",
+    "wrist_roll_L_Joint",
+    "wrist_roll_R_Joint",
+    "finger_L",
+    "finger_R"
+  ],
+  "instances": 16,
+  "fixed_base": true,
+  "before_reset": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1674,
+      "exchanges": 514,
+      "setup_s": 14.605662141984794,
+      "episode_id": 740688585031688,
+      "command_age_ms": 79.56805702997372
+    },
+    "1": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1833,
+      "exchanges": 582,
+      "setup_s": 12.869718614034355,
+      "episode_id": 740688585031682,
+      "command_age_ms": 97.8796030394733
+    },
+    "2": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1765,
+      "exchanges": 579,
+      "setup_s": 13.621142013987992,
+      "episode_id": 740688585031687,
+      "command_age_ms": 52.98140604281798
+    },
+    "3": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1781,
+      "exchanges": 567,
+      "setup_s": 13.440992875024676,
+      "episode_id": 740688585031686,
+      "command_age_ms": 21.231168997474015
+    },
+    "4": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1831,
+      "exchanges": 572,
+      "setup_s": 12.889246753999032,
+      "episode_id": 740688585031683,
+      "command_age_ms": 52.86327301291749
+    },
+    "5": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1820,
+      "exchanges": 576,
+      "setup_s": 12.996002187021077,
+      "episode_id": 740688585031685,
+      "command_age_ms": 106.62958404282108
+    },
+    "6": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1827,
+      "exchanges": 546,
+      "setup_s": 12.924002579995431,
+      "episode_id": 740688585031684,
+      "command_age_ms": 70.9032550221309
+    },
+    "7": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1839,
+      "exchanges": 611,
+      "setup_s": 12.764696452009957,
+      "episode_id": 740688585031681,
+      "command_age_ms": 43.94921800121665
+    },
+    "8": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 240,
+      "exchanges": 68,
+      "setup_s": 31.096799488004763,
+      "episode_id": 740688585031692,
+      "command_age_ms": 97.45413501514122
+    },
+    "9": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 263,
+      "exchanges": 66,
+      "setup_s": 30.82976483699167,
+      "episode_id": 740688585031689,
+      "command_age_ms": 43.82669099140912
+    },
+    "10": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 188,
+      "exchanges": 60,
+      "setup_s": 31.634939262992702,
+      "episode_id": 740688585031694,
+      "command_age_ms": 87.5512000056915
+    },
+    "11": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 251,
+      "exchanges": 71,
+      "setup_s": 30.977742451010272,
+      "episode_id": 740688585031691,
+      "command_age_ms": 70.2835830161348
+    },
+    "12": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 251,
+      "exchanges": 63,
+      "setup_s": 30.970082360960077,
+      "episode_id": 740688585031690,
+      "command_age_ms": 97.27480600122362
+    },
+    "13": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 207,
+      "exchanges": 49,
+      "setup_s": 31.436626588983927,
+      "episode_id": 740688585031693,
+      "command_age_ms": 70.19249600125477
+    },
+    "14": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 93,
+      "exchanges": 25,
+      "setup_s": 32.58959266799502,
+      "episode_id": 740688585031695,
+      "command_age_ms": 79.0330350282602
+    },
+    "15": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 40,
+      "exchanges": 8,
+      "setup_s": 33.10314104199642,
+      "episode_id": 740688585031696,
+      "command_age_ms": 61.45934300730005
+    }
+  },
+  "reset_write_and_readback_s": 0.0017012570169754326,
+  "reset_host_step": 2982,
+  "peer_max_abs_change": {
+    "joint_pos": 0.0,
+    "joint_vel": 0.0,
+    "joint_pos_target": 0.0,
+    "joint_vel_target": 0.0,
+    "joint_effort_target": 0.0,
+    "physx_q": 0.0,
+    "physx_dq": 0.0
+  },
+  "selected_q_before": [
+    -5.124000779233029e-08,
+    -3.837602235989834e-08,
+    -2.664450278189179e-07,
+    4.875700287954032e-09,
+    9.539689926896244e-08,
+    2.5053870089664088e-08,
+    8.763319514493162e-10,
+    0.001935421722009778,
+    -0.12999999523162842,
+    -0.0949999988079071,
+    1.5898599770025612e-07,
+    4.1207032230872187e-10,
+    9.206537470163312e-07,
+    6.351178427621562e-08,
+    -1.4642590713265236e-06,
+    -4.415568355398136e-09,
+    0.006712913978844881,
+    -0.007215422578155994
+  ],
+  "selected_q_after": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.17499999701976776,
+    -0.125,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "after_reset": {
+    "0": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 3565,
+      "exchanges": 1030,
+      "setup_s": 14.605662141984794,
+      "episode_id": 740688585031688,
+      "command_age_ms": 46.003684983588755
+    },
+    "1": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 3724,
+      "exchanges": 1106,
+      "setup_s": 12.869718614034355,
+      "episode_id": 740688585031682,
+      "command_age_ms": 45.87165097473189
+    },
+    "2": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 3656,
+      "exchanges": 1130,
+      "setup_s": 13.621142013987992,
+      "episode_id": 740688585031687,
+      "command_age_ms": 35.269699001219124
+    },
+    "3": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 3672,
+      "exchanges": 1095,
+      "setup_s": 13.440992875024676,
+      "episode_id": 740688585031686,
+      "command_age_ms": 45.69722095038742
+    },
+    "4": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 3722,
+      "exchanges": 1084,
+      "setup_s": 12.889246753999032,
+      "episode_id": 740688585031683,
+      "command_age_ms": 57.45596898486838
+    },
+    "5": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 3711,
+      "exchanges": 1078,
+      "setup_s": 12.996002187021077,
+      "episode_id": 740688585031685,
+      "command_age_ms": 35.11912195244804
+    },
+    "6": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 3718,
+      "exchanges": 1065,
+      "setup_s": 12.924002579995431,
+      "episode_id": 740688585031684,
+      "command_age_ms": 45.1082419604063
+    },
+    "7": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 3730,
+      "exchanges": 1112,
+      "setup_s": 12.764696452009957,
+      "episode_id": 740688585031681,
+      "command_age_ms": 44.97605195501819
+    },
+    "8": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2131,
+      "exchanges": 579,
+      "setup_s": 31.096799488004763,
+      "episode_id": 740688585031692,
+      "command_age_ms": 100.04230198683217
+    },
+    "9": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2154,
+      "exchanges": 555,
+      "setup_s": 30.82976483699167,
+      "episode_id": 740688585031689,
+      "command_age_ms": 57.31025995919481
+    },
+    "10": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2079,
+      "exchanges": 557,
+      "setup_s": 31.634939262992702,
+      "episode_id": 740688585031694,
+      "command_age_ms": 57.253558945376426
+    },
+    "11": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2142,
+      "exchanges": 652,
+      "setup_s": 30.977742451010272,
+      "episode_id": 740688585031691,
+      "command_age_ms": 44.52160798246041
+    },
+    "12": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2142,
+      "exchanges": 571,
+      "setup_s": 30.970082360960077,
+      "episode_id": 740688585031690,
+      "command_age_ms": 44.41397497430444
+    },
+    "13": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 2098,
+      "exchanges": 552,
+      "setup_s": 31.436626588983927,
+      "episode_id": 740688585031693,
+      "command_age_ms": 65.41360198752955
+    },
+    "14": {
+      "state": "ready",
+      "error": null,
+      "generation": 1,
+      "steps": 1984,
+      "exchanges": 553,
+      "setup_s": 32.58959266799502,
+      "episode_id": 740688585031695,
+      "command_age_ms": 75.485952955205
+    },
+    "15": {
+      "state": "ready",
+      "error": null,
+      "generation": 2,
+      "steps": 40,
+      "exchanges": 10,
+      "setup_s": 18.863661622977816,
+      "episode_id": 740688585031697,
+      "command_age_ms": 56.92533199908212
+    }
+  },
+  "max_arm_drift_rad": 3.452818191362894e-06,
+  "host_start": 2,
+  "host_steps": 4871,
+  "flushes": 4871,
+  "max_joint_change_after_reset": [
+    1.0293268132954836e-05,
+    9.428567864233628e-06,
+    9.785504516912624e-06,
+    9.719056834001094e-06,
+    9.404866432305425e-06,
+    9.430568752577528e-06,
+    9.42424958338961e-06,
+    9.346702427137643e-06,
+    0.9757636189460754,
+    0.960644543170929,
+    1.0040984153747559,
+    0.9687390923500061,
+    0.9687390923500061,
+    0.994653046131134,
+    1.0368236303329468,
+    0.007379613351076841
+  ],
+  "peak_effort_nm": [
+    0.45404016971588135,
+    0.4646352231502533,
+    0.4752267301082611,
+    0.4858207106590271,
+    0.4964013397693634,
+    0.5069876313209534,
+    0.5175653696060181,
+    0.5281554460525513,
+    0.5387270450592041,
+    0.5493050813674927,
+    0.5598717927932739,
+    0.5704590082168579,
+    0.5810173153877258,
+    0.5915877819061279,
+    0.6021460890769958,
+    0.848808765411377
+  ],
+  "min_base_spacing_m": 3.0,
+  "bases_m": [
+    [
+      0.0,
+      4.096364136785269e-09,
+      -2.9802322387695312e-08
+    ],
+    [
+      3.0,
+      4.096364136785269e-09,
+      -2.9802322387695312e-08
+    ],
+    [
+      6.0,
+      4.096364136785269e-09,
+      -2.9802322387695312e-08
+    ],
+    [
+      9.0,
+      4.096364136785269e-09,
+      -2.9802322387695312e-08
+    ],
+    [
+      0.0,
+      3.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      3.0,
+      3.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      6.0,
+      3.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      9.0,
+      3.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      0.0,
+      6.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      3.0,
+      6.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      6.0,
+      6.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      9.0,
+      6.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      0.0,
+      9.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      3.0,
+      9.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      6.0,
+      9.0,
+      -2.9802322387695312e-08
+    ],
+    [
+      9.0,
+      9.0,
+      -2.9802322387695312e-08
+    ]
+  ],
+  "reset_isolated": true
+}

@@ -1,0 +1,77 @@
+{
+  "status": "passed",
+  "scope": "MuJoCo pose replay through RoboDojo reward only",
+  "robodojo_revision": "d419d611ff7c5541be986c43e63420fa70e792c8",
+  "task": "general_pickup",
+  "kit_started": false,
+  "source_episode_id": 269388938739713,
+  "trace": {
+    "input_frames": 210,
+    "start_step": 400,
+    "sample_hz": 25,
+    "action_limit": 200,
+    "evaluated_frames": 142,
+    "reward": 1.0,
+    "first_hit_step": 6080,
+    "first_hit_sim_s": 6.080000000000365,
+    "first_hit_rise_m": 0.1060160905005334,
+    "max_distractor_rise_m": 1.01108010852613e-12
+  },
+  "target_rise_m": 0.17038278777972482,
+  "distractor_rise_m": 1.01108010852613e-12,
+  "sequential_rewards": {
+    "grasp": 0.0,
+    "lift": 1.0,
+    "release": 1.0
+  },
+  "release_only_reward": 0.0,
+  "synthetic_controls": {
+    "below": {
+      "target_rise_m": 0.0999,
+      "distractor_rise_m": 0.0,
+      "reward": 0.0,
+      "expected": 0.0
+    },
+    "exact": {
+      "target_rise_m": 0.1,
+      "distractor_rise_m": 0.0,
+      "reward": 0.0,
+      "expected": 0.0
+    },
+    "above": {
+      "target_rise_m": 0.1001,
+      "distractor_rise_m": 0.0,
+      "reward": 1.0,
+      "expected": 1.0
+    },
+    "wrong_object": {
+      "target_rise_m": 0.0,
+      "distractor_rise_m": 0.2,
+      "reward": 0.0,
+      "expected": 0.0
+    },
+    "distractor_at_5cm": {
+      "target_rise_m": 0.2,
+      "distractor_rise_m": 0.05,
+      "reward": 1.0,
+      "expected": 1.0
+    },
+    "distractor_above_5cm": {
+      "target_rise_m": 0.2,
+      "distractor_rise_m": 0.0501,
+      "reward": 0.0,
+      "expected": 0.0
+    },
+    "both_lifted": {
+      "target_rise_m": 0.2,
+      "distractor_rise_m": 0.2,
+      "reward": 0.0,
+      "expected": 0.0
+    }
+  },
+  "synthetic_wrong_then_target_rewards": [
+    0.0,
+    0.0
+  ],
+  "episode_sha256": "74d4f39899b03ddc69b88ecaa91679145939d9384632329f65c43f8f4870ddfa"
+}

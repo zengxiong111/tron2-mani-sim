@@ -10,6 +10,48 @@ A reusable simulation bridge for the **official LimX Dynamics TRON 2 V2.8.7 dual
 
 The pinned source is LimX's [TRON 2 firmware release](https://www.limxdynamics.com/zh/documents/920624900388032512), main software **2.8.7**, released December 14, 2026. The adapter verifies the full official archive and each selected controller and model file. The default DACH_TRON2A and optional DAM_TRON2A share 14 arm joints and two head joints.
 
+**Pickup and training integration.** See the [P0 and P1 validation report (Chinese)](validation/pickup.zh-CN.md).
+After preparing the DACH model and guest, run `python -m examples.tron2_pickup --obstruct` for physical contact, a verified stop, a retreat and a lift. Add `--rgbd` for synchronized head and wrist cameras. For a host-provided scene, see the [Isaac Lab loop](examples/embedded_isaac_lab.py). The [RTX 5080 report](validation/isaac-robodojo.zh-CN.md) covers the standalone Lab test, both arms in General Pickup and a scripted scissors grasp on the original layout.
+
+**Related repositories.** The [RoboDojo fork](https://github.com/zengxiong111/tron2-robodojo/tree/tron2) owns the TRON2 scene, gripper fixture and task scoring. The [Fast-RUA fork](https://github.com/zengxiong111/tron2-fast-rua/tree/tron2) runs the pickup through a native stateful environment and records the reward. Both use the `tron2` branch.
+
+The [fixed-camera report](https://github.com/zengxiong111/tron2-robodojo/blob/tron2/VISION.zh-CN.md) includes raw RGB-D frames and SAM3 localization. The [model trials](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/VISION.zh-CN.md) pair Fast-RUA-4B-SFT decisions with the executed commands and official rewards. The gripper starts aligned with the scissors and the lift path is fixed.
+
+The [two-turn pickup trials](https://github.com/zengxiong111/tron2-fast-rua/blob/tron2/TURNS.zh-CN.md) use finger geometry to check the close decision, then request another decision from a fresh frame before lifting. The [shared Isaac Lab world](validation/isaac-lab-shared.zh-CN.md) separately tests a selective DACH reset and controller fault recovery while other robots continue stepping.
+
+## Reproduce the OEM four-bar grippers
+
+The [kinematic model](tron2_sim/oem_gripper.py) follows the collision preview in [Fast-RUA-TRON2 at 67b8b5f](https://github.com/bcTiann/Fast-RUA-TRON2/tree/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0). It verifies the SHA-256 hashes of the manifest, `robot_grasper.xml` and all 40 STL files. Meshes are distributed separately. Skip the download and environment variables if the complete model is already in `runtime/build/oem/DACH_TRON2A`.
+
+```bash
+python -m pip install -e '.[mujoco]'
+export REAL="$PWD/../Fast-RUA-TRON2"
+python "$REAL/harness/scripts/tron2/fetch_mujoco_assets.py"
+export TRON2_OEM_ROOT="$REAL/harness/src/rua_harness/assets/tron2/DACH_TRON2A"
+python -m examples.oem_gripper --offset-mm 30
+python -m unittest discover -s tests -p 'test_oem_gripper.py' -v
+```
+
+The [example](examples/oem_gripper.py) reports both arms' fingertips, grasp points and rigid mesh gaps at five openings. Use 30 mm for the six-chapter prompt or `--offset-mm 42` for v1. Rigid gaps range from about 7.79 to 78.04 mm. Encoder width and object retention require separate measurements.
+
+This preview prescribes linkage poses without a VM, soft pads or grip forces. Use `load_oem_model(cameras=True, tabletop=True)` for three cameras and fixed blocks. The wrist mounts are illustrative. Existing pickup tasks keep their parallel sliders.
+
+## Compare observations with deployment
+
+The [read-only helpers](tron2_sim/deployment.py) follow [Fast-RUA-TRON2 at 67b8b5f](https://github.com/bcTiann/Fast-RUA-TRON2/tree/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0). Use a base pose sampled at exposure time. The [camera adapter](tron2_sim/observation.py) maps `head`, `left_wrist` and `right_wrist` to the three example mounts. Use `frame.in_base(T_world_base)` directly for an external camera. Both projection methods on the returned frame use `base_Link` coordinates and share the original image buffers.
+
+```python
+from tron2_sim.deployment import parallel_grip, pose_matrix, sdk_grasp_point
+
+T_world_base = pose_matrix([*base_xyz, *base_wxyz])
+head = observation.camera_in_base("head", T_world_base)
+point_base_m = head.to_world((u, v))
+grasp_base_m = sdk_grasp_point(left_ee_pose, offset_mm=30)
+feedback = parallel_grip(sliders_m, requested_opening=0)
+```
+
+Apply the local −Z offset only to a controller FK pose (metres and WXYZ). Prompt `tron2` uses 30 mm and `v1` defaults to 42 mm. The parallel fixture has its own TCP and closes along local X, while the deployed gripper closes along local Y. Replan paths for the target tool. The 80 mm fixture reports normalized opening from 0 (closed) to 1 (open). Only a full-open request yields `holding=False`. Other requests leave it unknown. Tactile diagnostics, drives and rewards are unchanged.
+
 ## Supported scope
 
 | Component | Support |
@@ -316,7 +358,10 @@ finally:
   the MoveJ reference, and 12 mm plus 0.10 rad for each Cartesian arm. `get_joint_sample()` and
   `get_ee_sample()` expose independent counters and host receipt times. Only the benchmark can
   judge task success. A host can supply contact evidence via `report_blocked(action_id, reason)`.
-  After a timeout or obstruction, reset before new work. A controller fault ends the episode.
+  A timeout or obstruction on a stock Move requires reset. A confirmed ServoJ stop enters
+  `retreat_required`. Submit a same-group path with a fresh post-stop observation,
+  `retreat_from=result.action_id` and a path validator. Replan only after the retreat reaches
+  its target. An unconfirmed stop requires reset. A controller fault ends the episode.
   Release its lease and acquire another. Never replay outstanding actions automatically.
 * ServoJ uses one clock for both arms. Times start at zero and increase strictly. Supplying knot
   velocities enables cubic Hermite sampling. Position and available speed limits include interior

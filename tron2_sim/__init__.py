@@ -2,9 +2,16 @@
 
 from .client import ControllerClient, JointState, MotorBridge, MotorCommand, MotorFeedback, ServoStream
 from .client import ControllerFault, ControlRejected, EESample, JointSample
-from .adapters import IsaacAdapter, MuJoCoAdapter, SceneAdapter
+from .adapters import IsaacAdapter, IsaacLabAdapter, MuJoCoAdapter, SceneAdapter
 from .embedded import EmbeddedSession
 from .camera import MuJoCoCamera
+from .gripper import EndEffector, MuJoCoParallelGripper
+from .initial_state import MuJoCoInitialState
+from .path_validation import MuJoCoCollisionCheck, PathValidator, WristLimit
+from .observation import MuJoCoRGBD, RGBDFrame, RobotObservation
+from .standby import StandbyReset
+from .shared_world import SharedWorld
+from .timing import HostTiming
 from .results import CompletionPolicy, FeedbackSnapshot, MotionResult
 from .reset import ResetSpec
 from .runtime import CancelRequest, ControlRuntime, HealthSnapshot, MotionHandle, UnsupportedClockMode
@@ -17,6 +24,9 @@ from .protocol import NAMES
 
 __all__ = [
     "ControllerFault", "ControlRejected", "EESample", "JointSample",
+    "StandbyReset", "SharedWorld", "MuJoCoRGBD", "RGBDFrame", "RobotObservation",
+    "EndEffector", "MuJoCoParallelGripper", "MuJoCoInitialState", "HostTiming",
+    "PathValidator", "MuJoCoCollisionCheck", "WristLimit", "IsaacLabAdapter",
     "IsaacAdapter", "MuJoCoAdapter", "MuJoCoCamera", "SceneAdapter", "EmbeddedSession",
     "CompletionPolicy", "FeedbackSnapshot", "MotionResult", "ResetSpec", "JointTrajectory",
     "CancelRequest", "ControlRuntime", "HealthSnapshot", "MotionHandle", "UnsupportedClockMode",

@@ -22,14 +22,18 @@ def _open(model, width, height, camera):
     _gl.renderer = mujoco.Renderer(model, height=height, width=width)
 
 
-def _capture(state):
+def _render(state, capture, args):
     mj = _gl.mj
     mj.mj_setState(_gl.model, _gl.data, state, mj.mjtState.mjSTATE_INTEGRATION)
     # Update lights, cameras and geometry without invoking the host's
     # control callback from a second thread or evaluating motor dynamics.
     mj.mj_fwdPosition(_gl.model, _gl.data)
-    _gl.renderer.update_scene(_gl.data, camera=_gl.camera)
-    return _gl.renderer.render()
+    return capture(_gl.model, _gl.data, _gl.renderer, _gl.camera, *args)
+
+
+def _rgb(model, data, renderer, camera):
+    renderer.update_scene(data, camera=camera)
+    return renderer.render()
 
 
 def _close():
@@ -72,6 +76,10 @@ class MuJoCoCamera:
 
     def try_capture(self, data):
         """Return a Future for one independent RGB frame, or None when busy."""
+        return self._submit(data, _rgb)
+
+    def _submit(self, data, capture, *args):
+        """Run a module-level capture function on one private exposure snapshot."""
         self._check_owner()
         if self._executor is None:
             raise RuntimeError("camera closed")
@@ -81,7 +89,7 @@ class MuJoCoCamera:
             raise ValueError("camera and physics data must share a model")
         state = np.empty(self._size, dtype=np.float64)
         self._mj.mj_getState(self._model, data, state, self._state)
-        self._pending = self._executor.submit(_capture, state)
+        self._pending = self._executor.submit(_render, state, capture, args)
         return self._pending
 
     def close(self):
