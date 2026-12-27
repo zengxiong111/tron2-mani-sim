@@ -17,7 +17,10 @@ from .motion import finite_values
 from .protocol import NAMES
 
 DEFAULT_ROOT = Path(
-    os.environ.get("TRON2_OEM_ROOT", Path(__file__).resolve().parents[1] / "runtime/build/oem/DACH_TRON2A")
+    os.environ.get(
+        "TRON2_OEM_ROOT",
+        Path(__file__).resolve().parents[1] / "runtime/build/oem/DACH_TRON2A",
+    )
 )
 # bcTiann/Fast-RUA-TRON2 67b8b5f, LimX tron2-robot-description 9939c22.
 _MANIFEST_SHA256 = "bdf2cc82011e3d2e8be8e19eadf97340dbcd092fd7b05746f4e2520c13f761d8"
@@ -33,7 +36,10 @@ def _verified_xml(root):
         raise ValueError("expected the pinned Fast-RUA-TRON2 mujoco_meshes.json")
     info = json.loads(manifest)
     xml = root / "xml/robot_grasper.xml"
-    if hashlib.sha256(xml.read_bytes()).hexdigest() != info["upstream"]["robot_xml_sha256"]:
+    if (
+        hashlib.sha256(xml.read_bytes()).hexdigest()
+        != info["upstream"]["robot_xml_sha256"]
+    ):
         raise ValueError("robot_grasper.xml checksum mismatch")
     for name, entry in info["meshes"].items():
         path = root / "meshes" / name
@@ -46,7 +52,14 @@ def _verified_xml(root):
 
 
 def _site(body, name, pos):
-    ET.SubElement(body, "site", name=name, pos=" ".join(map(str, pos)), size=".001", rgba="0 0 0 0")
+    ET.SubElement(
+        body,
+        "site",
+        name=name,
+        pos=" ".join(map(str, pos)),
+        size=".001",
+        rgba="0 0 0 0",
+    )
 
 
 def _add_tabletop(tree):
@@ -64,7 +77,10 @@ def _add_tabletop(tree):
         pos=f".50 0 {top - 0.02}",
         rgba=".59 .48 .35 1",
     )
-    for name, y, color in (("red_block", 0.14, ".91 .045 .025 1"), ("blue_block", -0.14, ".025 .15 .93 1")):
+    for name, y, color in (
+        ("red_block", 0.14, ".91 .045 .025 1"),
+        ("blue_block", -0.14, ".025 .15 .93 1"),
+    ):
         ET.SubElement(
             world,
             "geom",
@@ -77,18 +93,23 @@ def _add_tabletop(tree):
         )
 
 
-def load_oem_model(root=DEFAULT_ROOT, *, cameras=False, tabletop=False):
+def load_oem_model(
+    root=DEFAULT_ROOT, *, cameras=False, tabletop=False, calibration=None
+):
     """Verify the local DACH_TRON2A directory and return a MuJoCo MjModel.
 
     Preserve the original floating base, joint order, four-bar constraints,
-    inertias and collision meshes. Optional cameras use the stock DACH head
-    pose and illustrative wrist mounts, without device-specific calibration.
+    inertias and collision meshes. Optional cameras use a deployment bundle
+    when available. Pass calibration="nominal" for stock head and illustrative
+    wrist mounts, or a path to select a measured bundle explicitly.
     The optional table and two fixed blocks are for static previews only.
     """
-    return _compile(_model_tree(root, cameras, tabletop), cameras)
+    if calibration is not None and not cameras:
+        raise ValueError("calibration requires cameras=True")
+    return _compile(_model_tree(root, cameras, tabletop, calibration), cameras)
 
 
-def _model_tree(root, cameras, tabletop):
+def _model_tree(root, cameras, tabletop, calibration=None):
     xml = _verified_xml(Path(root))
     tree = ET.parse(xml).getroot()
     tree.find("compiler").set("meshdir", str((xml.parent / "../meshes").resolve()))
@@ -96,7 +117,9 @@ def _model_tree(root, cameras, tabletop):
         wrist = tree.find(f".//body[@name='wrist_roll_{side}_Link']")
         _site(wrist, f"sdk_tcp_{arm}", _WRIST_TO_TCP)
         for offset in _OFFSETS_MM:
-            _site(wrist, f"grasp{offset}_{arm}", _WRIST_TO_TCP - [0.0, 0.0, offset / 1000])
+            _site(
+                wrist, f"grasp{offset}_{arm}", _WRIST_TO_TCP - [0.0, 0.0, offset / 1000]
+            )
         # Center of each distal sample row in deployment self_collision.py.
         for finger, sign in (("left", -1), ("right", 1)):
             jaw = wrist.find(f".//body[@name='grasper_{side}_jaw_{finger}_Link']")
@@ -131,10 +154,15 @@ def _model_tree(root, cameras, tabletop):
                 pos=" ".join(map(str, center)),
                 xyaxes=" ".join(map(str, np.r_[right, up])),
             )
+        from .oem_camera import configure_cameras
+
+        configure_cameras(tree, calibration)
         # Exclude overlaid collision proxies and mocap axes from camera images.
         # Physical contact properties and the underlying visual meshes stay intact.
         for geom in tree.findall("worldbody//geom"):
-            if geom.get("class") == "collision" or geom.get("name", "").startswith("target_"):
+            if geom.get("class") == "collision" or geom.get("name", "").startswith(
+                "target_"
+            ):
                 geom.set("rgba", "0 0 0 0")
     return tree
 
@@ -143,12 +171,18 @@ def _compile(tree, cameras):
     import mujoco as mj
 
     model = mj.MjModel.from_xml_string(ET.tostring(tree, encoding="unicode"))
+    width, height = 640, 480
     if cameras:
+        from .oem_camera import measured_profile
+
+        profile = measured_profile(model)
+        if profile:
+            width, height = profile["render_size"]
         # The floor expands the default near plane to 20 cm, past the jaws.
         model.vis.map.znear = 0.005 / model.stat.extent
         model.vis.map.zfar = 10.0 / model.stat.extent
-    model.vis.global_.offwidth = max(640, model.vis.global_.offwidth)
-    model.vis.global_.offheight = max(480, model.vis.global_.offheight)
+    model.vis.global_.offwidth = max(640, width, model.vis.global_.offwidth)
+    model.vis.global_.offheight = max(480, height, model.vis.global_.offheight)
     return model
 
 
@@ -180,14 +214,23 @@ def _initialize_linkages(model, data, gaps):
     for side, opening in zip(_ARMS.values(), gaps):
         data.joint(f"grasper_base_{side}_Joint").qpos[0] = 0.0
         angle = _OPEN_RAD * opening
-        for joint in ("drive", "bar_left", "bar_right", "crank_right", "tip_left", "tip_right"):
+        for joint in (
+            "drive",
+            "bar_left",
+            "bar_right",
+            "crank_right",
+            "tip_left",
+            "tip_right",
+        ):
             data.joint(f"grasper_{side}_{joint}_Joint").qpos[0] = (
                 -angle if joint.startswith("tip_") else angle
             )
     # Keep the OEM nut and jaw reference sensors consistent with each drive.
     for i in np.flatnonzero(model.eq_type == mj.mjtEq.mjEQ_JOINT):
         dst, src = model.jnt_qposadr[[model.eq_obj1id[i], model.eq_obj2id[i]]]
-        data.qpos[dst] = np.polynomial.polynomial.polyval(data.qpos[src], model.eq_data[i, :5])
+        data.qpos[dst] = np.polynomial.polynomial.polyval(
+            data.qpos[src], model.eq_data[i, :5]
+        )
     mj.mj_forward(model, data)
 
 
@@ -201,7 +244,11 @@ def measure_gripper(data, arm, *, grasp_offset_mm=30):
     """
     import mujoco as mj
 
-    if arm not in _ARMS or type(grasp_offset_mm) is not int or grasp_offset_mm not in _OFFSETS_MM:
+    if (
+        arm not in _ARMS
+        or type(grasp_offset_mm) is not int
+        or grasp_offset_mm not in _OFFSETS_MM
+    ):
         raise ValueError("expected left/right and a 30 or 42 mm grasp offset")
     model, side = data.model, _ARMS[arm]
     base = data.body("base_Link")
@@ -220,7 +267,9 @@ def measure_gripper(data, arm, *, grasp_offset_mm=30):
         jaw = data.body(f"grasper_{side}_jaw_{finger}_Link")
         jaws[finger] = point(jaw).tolist() + quaternion(jaw)
         tips.append(point(data.site(f"tip_{arm}_{finger}")))
-        (geom,) = np.flatnonzero((model.geom_bodyid == jaw.id) & (model.geom_contype != 0))
+        (geom,) = np.flatnonzero(
+            (model.geom_bodyid == jaw.id) & (model.geom_contype != 0)
+        )
         geoms.append(geom)
     sdk = data.site(f"sdk_tcp_{arm}")
     return {

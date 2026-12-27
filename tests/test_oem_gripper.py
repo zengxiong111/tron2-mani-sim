@@ -33,7 +33,7 @@ class AssetTests(unittest.TestCase):
 class GrasperTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.model = load_oem_model(cameras=True)
+        cls.model = load_oem_model(cameras=True, calibration="nominal")
 
     def setUp(self):
         import mujoco as mj
@@ -59,7 +59,7 @@ class GrasperTests(unittest.TestCase):
     def test_fixed_table_and_blocks_in_initial_base_frame(self):
         import mujoco as mj
 
-        m = load_oem_model(cameras=True, tabletop=True)
+        m = load_oem_model(cameras=True, tabletop=True, calibration="nominal")
         d = mj.MjData(m)
         set_oem_pose(m, d, np.zeros(16), [1.0, 1.0])
         origin = d.body("base_Link").xpos

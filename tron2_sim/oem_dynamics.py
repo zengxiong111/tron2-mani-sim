@@ -18,8 +18,16 @@ from .oem_gripper import (
 )
 
 
-def build_oem_scene(root=DEFAULT_ROOT, *, head=(0.78, 0.0), openings=(1.0, 1.0)):
-    """Return (MuJoCoAdapter, OEMGrippers) for a fixed base and a free 40 mm cube.
+def build_oem_scene(
+    root=DEFAULT_ROOT,
+    *,
+    dam_xml=None,
+    cabinet=None,
+    mirror=False,
+    head=(0.78, 0.0),
+    openings=(1.0, 1.0),
+):
+    """Return (MuJoCoAdapter, OEMGrippers) for a fixed or DAM base and a free 40 mm cube.
 
     Set initial arm joints through the adapter. Run mj_forward after setup.
     Call grippers.apply() once immediately before each 1 ms host physics step.
@@ -33,7 +41,12 @@ def build_oem_scene(root=DEFAULT_ROOT, *, head=(0.78, 0.0), openings=(1.0, 1.0))
     tree = _model_tree(root, cameras=True, tabletop=True)
     world = tree.find("worldbody")
     base = world.find("body[@name='base_Link']")
-    base.remove(base.find("joint[@type='free']"))
+    if dam_xml is None:
+        base.remove(base.find("joint[@type='free']"))
+    else:
+        from .oem_mobile import attach_dam
+
+        attach_dam(tree, dam_xml)
     # Preserve the two overlapping shoulder socket exclusions after fixing the base.
     pads = []
     for side in _ARMS.values():
@@ -52,6 +65,9 @@ def build_oem_scene(root=DEFAULT_ROOT, *, head=(0.78, 0.0), openings=(1.0, 1.0))
     base.find(".//body[@name='head_pitch_Link']").set("axisangle", f"0 1 0 {pitch}")
     base.find(".//body[@name='head_yaw_Link']").set("axisangle", f"0 0 1 {yaw}")
     red = world.find("geom[@name='red_block']")
+    if mirror:
+        blue = world.find("geom[@name='blue_block']")
+        red.attrib["pos"], blue.attrib["pos"] = blue.get("pos"), red.get("pos")
     world.remove(red)
     cube = ET.SubElement(world, "body", name="red_block", pos=red.attrib.pop("pos"))
     ET.SubElement(cube, "freejoint", name="red_block")
@@ -63,10 +79,16 @@ def build_oem_scene(root=DEFAULT_ROOT, *, head=(0.78, 0.0), openings=(1.0, 1.0))
     )
     for geom in [red, world.find("geom[@name='table']"), *pads]:
         geom.attrib.update(margin="0", solref=".003 1", friction="1.0 .005 .0001")
+    if cabinet is not None:
+        cabinet.install(world, cube, red)
     model = _compile(tree, cameras=True)
     data = mj.MjData(model)
     adapter = MuJoCoAdapter(model, data, fixed_head=(pitch, yaw))
     _initialize_linkages(model, data, gaps)
+    if dam_xml is not None:
+        from .oem_mobile import DAMDrive
+
+        adapter.drive = DAMDrive(tree, model, data)
     return adapter, OEMGrippers(model, data)
 
 

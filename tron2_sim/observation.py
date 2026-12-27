@@ -13,6 +13,7 @@ from xml.etree import ElementTree as ET
 import numpy as np
 
 from .camera import MuJoCoCamera
+from .oem_camera import _correct_pose, measured_profile
 from .protocol import NAMES
 
 CAMERAS = ("d455_depth", "d405_left", "d405_right")
@@ -140,21 +141,58 @@ def _pose(position, matrix):
 
 def _observe(model, data, renderer, cameras, joints, sites, episode, step, left, right):
     frames = {}
+    profile = measured_profile(model)
+    specs = {c["name"]: c for c in profile["cameras"].values()} if profile else {}
     for name in cameras:
         cam = data.camera(name)
         transform = _pose(cam.xpos, cam.xmat)
         transform[:3, 1:3] *= -1  # OpenGL camera to computer vision optical axes
-        renderer.update_scene(data, camera=name)
+        spec = specs.get(name)
+        render_args = {}
+        if spec:
+            import mujoco as mj
+
+            option = mj.MjvOption()
+            option.geomgroup[3] = int(name != "d455_depth")
+            render_args["scene_option"] = option
+        if spec and spec["joint_compensation"]:
+            _correct_pose(model, data, transform, spec["joint_compensation"])
+            # Change only the optical pose on the worker's private copy, and
+            # restore even if rendering fails. The robot and TCP stay measured.
+            xyz, matrix = cam.xpos.copy(), cam.xmat.copy()
+            try:
+                cam.xpos[:] = transform[:3, 3]
+                cam.xmat[:] = (transform[:3, :3] * [1., -1., -1.]).ravel()
+                renderer.update_scene(data, camera=name, **render_args)
+            finally:
+                cam.xpos[:], cam.xmat[:] = xyz, matrix
+        else:
+            renderer.update_scene(data, camera=name, **render_args)
         rgb = renderer.render()
         renderer.enable_depth_rendering()
         try:
             depth = renderer.render()
         finally:
             renderer.disable_depth_rendering()
-        depth[depth >= model.vis.map.zfar * model.stat.extent * .99999] = np.nan
+        # On GL backends without ARB_clip_control a nominal 10 m sky
+        # can decode as 9.99977 m. Do not backproject those clear pixels.
+        far = model.vis.map.zfar * model.stat.extent
+        depth[depth >= far * (.9999 if spec else .99999)] = np.nan
         h, w = depth.shape
         f = h / (2 * np.tan(np.deg2rad(model.cam_fovy[cam.id]) / 2))
-        K = np.array([[f, 0., (w - 1) / 2], [0., f, (h - 1) / 2], [0., 0., 1.]])
+        if spec:
+            K = np.asarray(spec["camera_matrix"])
+            # Map each rectified pixel to its nearest overscan sample. Use
+            # identical rays for depth and RGB, without mixing depth edges.
+            width, height = spec["image_size"]
+            x = np.rint((np.arange(width) - K[0, 2]) * f / K[0, 0] + (w - 1) / 2).astype(int)
+            y = np.rint((np.arange(height) - K[1, 2]) * f / K[1, 1] + (h - 1) / 2).astype(int)
+            if x[0] < 0 or x[-1] >= w or y[0] < 0 or y[-1] >= h:
+                raise ValueError("render size does not cover calibrated sensor")
+            pixels = np.ix_(y, x)
+            rgb, depth = rgb[pixels], depth[pixels]
+        else:
+            K = np.array([[f, 0., (w - 1) / 2], [0., f, (h - 1) / 2], [0., 0., 1.]])
         frames[name] = RGBDFrame(rgb, depth, K, transform, data.time)
 
     ids = [model.joint(name).id for name in joints]
@@ -170,6 +208,8 @@ class MuJoCoRGBD(MuJoCoCamera):
     Each request copies those readings and one integration state. Rendering,
     TCP site FK and camera extrinsics share the same immutable exposure. Use
     episode_id and step_id to discard stale results after a reset.
+    With an OEM deployment bundle each camera returns its native calibrated
+    dimensions and rectified K. Width and height apply to nominal cameras.
     """
 
     def __init__(self, model, *, cameras=CAMERAS, tcp_sites=("left_tcp", "right_tcp"),
@@ -192,6 +232,11 @@ class MuJoCoRGBD(MuJoCoCamera):
         for name in self._joints:
             if model.jnt_type[model.joint(name).id] != mj.mjtJoint.mjJNT_HINGE:
                 raise ValueError("robot joint must be a hinge")
+        profile = measured_profile(model)
+        if profile:
+            if set(cameras) != set(CAMERAS):
+                raise ValueError("calibrated OEM observations require the three bundle cameras")
+            width, height = profile["render_size"]
         super().__init__(model, width=width, height=height, camera=cameras, process=process)
 
     def try_capture(self, data, *, episode_id, step_id, left_gripper, right_gripper):

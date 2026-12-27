@@ -60,17 +60,35 @@ class OEMRuntime:
     optional JSONL trace samples measured feedback every 40 physics steps.
     """
 
-    def __init__(self, root=None, *, runtime=None, initial_q=PREPARE, trace_path=None):
+    def __init__(
+        self,
+        root=None,
+        *,
+        runtime=None,
+        initial_q=PREPARE,
+        trace_path=None,
+        dam_xml=None,
+        cabinet=None,
+        mirror=False,
+        prepare_model=None,
+    ):
         import mujoco as mj
 
         self._mj = mj
         self._runtime = Path(
             runtime or os.environ.get("TRON2_RUNTIME", _RUNTIME)
         ).resolve()
+        if mirror and dam_xml is None:
+            raise ValueError("mirror requires DAM")
+        self._task_arm = "right" if mirror else "left"
         self._adapter, self._hands = build_oem_scene(
-            root or os.environ.get("TRON2_OEM_ROOT", DEFAULT_ROOT)
+            root or os.environ.get("TRON2_OEM_ROOT", DEFAULT_ROOT),
+            dam_xml=dam_xml,
+            cabinet=cabinet,
+            mirror=mirror,
         )
         a = self._adapter
+        self._drive = getattr(a, "drive", None)
         self.model, self._data = a.model, a.data
         a.joint_limits, a.velocity_limits = arm_limits(
             a.joint_limits, self._runtime / "build/model/xml/robot.xml"
@@ -86,6 +104,9 @@ class OEMRuntime:
         if self._path:
             self._path.parent.mkdir(parents=True, exist_ok=True)
         self.trace = []
+        if prepare_model is not None:
+            # Expensive GL context/mesh upload must finish before the guest watchdog starts.
+            prepare_model(self.model)
         self._pool = VMPool(runtime=self._runtime)
         self._commands = SimpleQueue()
         self._stop = Event()
@@ -100,11 +121,31 @@ class OEMRuntime:
             raise
 
     def _position(self):
+        if self._drive:
+            # World frame, independent of chassis and lift.
+            return self._block.xpos.copy()
         return self._base.xmat.reshape(3, 3).T @ (self._block.xpos - self._base.xpos)
 
     def _sample(self, frame):
         left, right = self._hands.state("left"), self._hands.state("right")
+        extra = {}
+        if self._drive:
+            arm = self._task_arm
+            site = self._data.site
+            extra = {
+                "mobile": self._drive.sample(),
+                "object_frame": "world",
+                "task_arm": arm,
+                "hand_world": {
+                    "grasp_m": site(f"grasp30_{arm}").xpos.tolist(),
+                    "tips_m": [
+                        site(f"tip_{arm}_{side}").xpos.tolist()
+                        for side in ("left", "right")
+                    ],
+                },
+            }
         return {
+            **extra,
             "episode_id": frame.episode_id,
             "step_id": frame.step_id,
             "sim_time_s": frame.sim_time_s,
@@ -131,6 +172,8 @@ class OEMRuntime:
         self._deadline = max(self._deadline + self._adapter.dt, time.monotonic())
         d, mj = self._data, self._mj
         try:
+            if self._drive:
+                self._drive.apply()
             self._hands.apply()
             self._session.before_step(sim_time_s=d.time)
             mj.mj_step(self.model, d)
@@ -143,7 +186,7 @@ class OEMRuntime:
         self._held = _hold_steps(
             self._held,
             self._position()[2] - self._initial_red[2],
-            self._hands.pad_forces_n("left"),
+            self._hands.pad_forces_n(self._task_arm),
         )
         if frame.step_id % 40 == 0:
             row = self._sample(frame)
@@ -238,6 +281,30 @@ class OEMRuntime:
         for _ in range(ticks):
             frame = self._tick()
         return self._sample(frame)
+
+    def drive(self, vx, vy, wz, lift, n):
+        """Hold a chassis command for n 40 ms intervals, then brake for 0.8 s."""
+        if self._drive is None:
+            raise ValueError("DAM scene required")
+        vx, vy, wz, lift = finite_values([vx, vy, wz, lift], 4, "drive")
+        if (
+            type(n) is not int
+            or not 1 <= n <= 100
+            or max(abs(vx), abs(vy), abs(wz)) > 0.3
+        ):
+            raise ValueError("invalid drive duration or velocity")
+
+        def issue():
+            controller = self._drive.controller
+            controller.set_lift(lift)
+            controller.set_velocity(vx, vy, wz)
+            try:
+                self._advance(40 * n)
+            finally:
+                controller.set_velocity(0, 0, 0)
+            return self._advance(800)["mobile"]
+
+        return self._call(issue)
 
     def wait(self, n):
         """Keep the last targets for n intervals of 40 ms of simulation time."""

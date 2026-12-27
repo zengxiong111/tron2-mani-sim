@@ -42,7 +42,18 @@ python -m unittest discover -s tests -p 'test_oem_gripper.py' -v
 
 [示例](examples/oem_gripper.py)输出双臂在五档开度下的指尖、抓取点和刚性网格间隙。六章提示词使用 30 mm，旧版 v1 用 `--offset-mm 42`。从闭合到全开，刚性间隙约为 7.79 到 78.04 mm，不能直接作为编码器读数或夹持判断。
 
-此入口按关节位置复现联动，不启动虚拟机，不模拟软指或夹持力。可用 `load_oem_model(cameras=True, tabletop=True)` 添加三路相机与固定色块，腕部外参为示意值。原有抓取任务继续使用平行滑块夹具。
+此入口按关节位置复现联动，不启动虚拟机，不模拟软指或夹持力。可用 `load_oem_model(cameras=True, tabletop=True)` 添加三路相机与固定色块。原有抓取任务继续使用平行滑块夹具。
+
+### 头部与双腕相机
+
+三路 RGB-D 使用[真机标定包格式](https://github.com/bcTiann/Fast-RUA-TRON2/blob/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0/harness/src/rua_harness/real/tron2/calibration.py)。将 `TRON2_CAMERA_BUNDLE` 指向 `calibration_bundle.json`，并保留同目录的原始内外参 JSON。标定文件不随仓库分发。自动查找顺序为显式配置、下方默认路径、`~/.local/share/tron2/active/sp_vision/data/final_calibration_20261209/calibration_bundle.json`。找不到自动路径时使用名义参数。显式指定无效文件会报错。设置 `TRON2_CAMERA_BUNDLE=nominal` 可复现旧视角。
+
+`head`、`left_wrist`、`right_wrist` 对应头部俯仰连杆和两侧腕部滚转连杆。按曝光时的关节反馈及标定补偿计算光学位姿。图像采用去畸变后的彩色相机内参，深度沿相机 Z 轴，单位为米。OpenCV 光学坐标为右、下、前。DAM 仿真沿用 DACH 上半身安装关系，移动时用当前 `base_Link` 变换。此配置不代表另一台机器已做实测标定。
+
+```bash
+export TRON2_CAMERA_BUNDLE="$HOME/tron2_camera_calibration/sp_vision/data/final_calibration_20261209/calibration_bundle.json"
+python -c 'from tron2_sim.oem_gripper import load_oem_model; from tron2_sim.oem_camera import camera_profile; print(camera_profile(load_oem_model(cameras=True)))'
+```
 
 ## 原厂夹爪动力学抓取
 
@@ -476,6 +487,22 @@ QEMU 与 SSH 转发端口各自绑定在本机回环地址上。SSH 连接也可
 ## 移动底盘版
 
 用 `--model dam` 选择带四轮独立转向和升降柱的 [DAM_TRON2A](https://github.com/limxdynamics/tron2-robot-description/tree/6c01fc07eb0d004bc9c79a3466bb0542fbe0daf7/tron2a/DAM_TRON2A)。默认仍为固定底座 `DACH_TRON2A`。两种型号共用 V2.8.7 Arm 虚拟机和原来的 16 通道协议。[宿主机控制器](tron2_sim/mobile.py)根据转角、轮速和升降位置反馈，计算另外 9 个执行器的力矩和推力。底盘控制增益和升降速度由仿真程序设定。页首 Ubuntu 徽章只覆盖 DACH。
+
+### DAM 四连杆夹爪场景
+
+准备上文的原厂夹爪和虚拟机，将[原厂 DAM](https://github.com/limxdynamics/tron2-robot-description/tree/0b68a827353edadec31fcbc06a6c731310654a45/tron2a/DAM_TRON2A) 的 `xml/robot.xml` 传给 `OEMRuntime(dam_xml=path)`，或使用固件版 `runtime/build/DAM_TRON2A/xml/robot.xml`。保留同级网格目录。`mirror=True` 可交换方块位置。场景用 DAM 的自由基座、升降柱和底盘替换 DACH 支架，保留双臂、固定头部、相机与四连杆夹爪。九个底盘和升降电机由 Mani-Sim 控制，14 个手臂关节由原厂插件控制。
+
+`driver.drive(vx, vy, wz, lift, n)` 使用底盘系前向、左向速度（m/s）、偏航角速度（rad/s）和升降关节目标（m，正向降低躯干），保持 n 个 40 ms 周期后制动 0.8 s。移动版的方块坐标与 `hand_world` 在世界系中，左右手常规反馈仍在 `base_Link`。详见 [Fast-RUA 运行步骤](https://github.com/zengxiong111/tron2-fast-rua/blob/main/README.zh-CN.md#dam-移动双臂)。
+
+### 柜体与 Isaac Sim 复核
+
+从配套 Fast-RUA 柜体任务获取 `TRIAL` 目录。设置 `DAM_XML` 和同一相机标定。导出工具另需 `usd-core` 和 SciPy。省略 `--trial` 只生成无机器人柜体。Isaac Sim 5.1 的 Python 进程在导出目录中运行。复核使用原厂夹指凸包、记录的参考位姿和闭爪指令。PhysX 独立模拟夹指与圆件，默认每指附加 17 N 合拢力。它不重跑模型或全身动力学。`JAW_MODE=kinematic` 可单测位置回放。`replay.usdc` 为 Mani-Sim 全身轨迹可视化。
+
+```bash
+python -m examples.cabinet_usd --out results/rack --trial "$TRIAL" --dam-xml "$DAM_XML"
+python -m examples.cabinet_replay --out results/rack --trial "$TRIAL" --dam-xml "$DAM_XML"
+(cd results/rack && CABINET_GPU=0 "$ISAAC_PYTHON" ../../examples/cabinet_isaac.py)
+```
 
 ### 运行移动示例
 

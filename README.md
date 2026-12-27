@@ -45,7 +45,18 @@ python -m unittest discover -s tests -p 'test_oem_gripper.py' -v
 
 The [example](examples/oem_gripper.py) reports both arms' fingertips, grasp points and rigid mesh gaps at five openings. Use 30 mm for the six-chapter prompt or `--offset-mm 42` for v1. Rigid gaps range from about 7.79 to 78.04 mm. Encoder width and object retention require separate measurements.
 
-This preview prescribes linkage poses without a VM, soft pads or grip forces. Use `load_oem_model(cameras=True, tabletop=True)` for three cameras and fixed blocks. The wrist mounts are illustrative. Existing pickup tasks keep their parallel sliders.
+This preview prescribes linkage poses without a VM, soft pads or grip forces. Use `load_oem_model(cameras=True, tabletop=True)` for three cameras and fixed blocks. Existing pickup tasks keep their parallel sliders.
+
+### Head and wrist cameras
+
+The three RGB-D views accept the [deployment calibration bundle](https://github.com/bcTiann/Fast-RUA-TRON2/blob/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0/harness/src/rua_harness/real/tron2/calibration.py). Set `TRON2_CAMERA_BUNDLE` to `calibration_bundle.json` and keep the original intrinsic and extrinsic JSON files beside it. Calibration data stays outside Git. After explicit selection, discovery checks the default path below and then `~/.local/share/tron2/active/sp_vision/data/final_calibration_20261209/calibration_bundle.json`. Missing automatic paths select nominal geometry. Invalid explicit paths fail. Set `TRON2_CAMERA_BUNDLE=nominal` for the previous views.
+
+`head`, `left_wrist` and `right_wrist` follow the head pitch and two wrist roll links. Poses use exposure-time joints and calibration offsets. Rectified frames use color-camera intrinsics and optical Z depth in metres. Optical axes point right, down and forward. The simulated DAM shares DACH upper-body mounts and uses the moving `base_Link` transform. A different physical unit needs its own calibration.
+
+```bash
+export TRON2_CAMERA_BUNDLE="$HOME/tron2_camera_calibration/sp_vision/data/final_calibration_20261209/calibration_bundle.json"
+python -c 'from tron2_sim.oem_gripper import load_oem_model; from tron2_sim.oem_camera import camera_profile; print(camera_profile(load_oem_model(cameras=True)))'
+```
 
 ## Dynamic OEM grasping
 
@@ -207,6 +218,22 @@ python -m examples.motion_suite --backend mujoco --out results/mujoco-motion.jso
 ## Mobile manipulator
 
 Use `--model dam` for the [DAM_TRON2A](https://github.com/limxdynamics/tron2-robot-description/tree/6c01fc07eb0d004bc9c79a3466bb0542fbe0daf7/tron2a/DAM_TRON2A) with four independently steered wheels and a lift. The 16 arm and head channels still use the V2.8.7 Arm guest. A [host-side simulation controller](tron2_sim/mobile.py) computes the nine extra motor efforts from steering angle, wheel speed and lift feedback. Its gains and lift slew rate are simulation settings. The Ubuntu badges above cover DACH only.
+
+### DAM with four-bar grippers
+
+Prepare the OEM grippers and guest above. Pass [DAM](https://github.com/limxdynamics/tron2-robot-description/tree/0b68a827353edadec31fcbc06a6c731310654a45/tron2a/DAM_TRON2A) `xml/robot.xml` or the matching firmware file `runtime/build/DAM_TRON2A/xml/robot.xml` to `OEMRuntime(dam_xml=path)`. Keep the sibling meshes directory. Use `mirror=True` to swap the cubes. The DAM floating base, lift and chassis replace the DACH pedestal while retaining the arms, welded head, cameras and four-bar grippers. Mani-Sim drives nine mobile motors and the guest controls 14 arm joints.
+
+`driver.drive(vx, vy, wz, lift, n)` accepts forward and left chassis velocities (m/s), yaw rate (rad/s) and a slide target (m, positive lowers the torso). It holds for n intervals of 40 ms then brakes for 0.8 s. In DAM traces the cube and `hand_world` use world coordinates. Ordinary hand feedback remains in `base_Link`. See the [Fast-RUA commands](https://github.com/zengxiong111/tron2-fast-rua/blob/main/README.md#dam-mobile-manipulator).
+
+### Cabinet and Isaac Sim cross-check
+
+Set `TRIAL` to the matching Fast-RUA cabinet episode, with `DAM_XML` and the same camera calibration. Export needs usd-core and SciPy. Omit `--trial` for the cabinet alone. Run the last command with Isaac Sim 5.1 Python in the export directory. PhysX simulates the free part and two jaw hulls tracking measured references, with 17 N inward per jaw on CLOSE. It does not rerun the model or whole-body controller. Use `JAW_MODE=kinematic` for position-only replay. The separate `replay.usdc` visualizes the Mani-Sim run.
+
+```bash
+python -m examples.cabinet_usd --out results/rack --trial "$TRIAL" --dam-xml "$DAM_XML"
+python -m examples.cabinet_replay --out results/rack --trial "$TRIAL" --dam-xml "$DAM_XML"
+(cd results/rack && CABINET_GPU=0 "$ISAAC_PYTHON" ../../examples/cabinet_isaac.py)
+```
 
 ### Try the mobile model
 
