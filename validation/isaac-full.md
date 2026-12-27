@@ -67,17 +67,17 @@ PY
 
 ## Interpret the score
 
-The simulation advances between requests. The server records `trace.jsonl` every 40 physics steps, while the contact counter updates every step. Read `score.success` at the snapshot of interest. All three conditions must hold together.
+The simulation advances between requests. The server records `trace.jsonl` every 40 physics steps, while the contact counter updates every step. Read `score.success` at the snapshot of interest. For extraction, all three conditions must hold together.
 
-- Both **left-hand** pads currently contact the part with more than 0.01 N each for at least 500 consecutive steps. Losing either contact resets the counter.
+- Both pads of **one hand** must each exert more than 0.01 N on the part for at least 500 consecutive steps. Left and right timers in `hold_s_by_arm` are independent. Breaking either contact resets only that hand’s timer.
 - The part's current centre is more than 20 mm above its initial height.
 - The entire part clears the cabinet front by more than 10 mm along world X, using `0.340 − centre_x − 0.034` metres.
 
-The score tests extraction while held. It does not require placement or release. Keep part poses, contact forces and scores private to the evaluator. This server exposes simulator state and does not stream RGB-D frames.
+Without a side table, holding the part clear of the cabinet is sufficient. Keep part poses, contact forces and scores private to the evaluator. This server exposes simulator state and does not stream RGB-D frames.
 
 ## Side table and color RTX recording
 
-Export with `Cabinet(mass=0.5, friction=0.25, side_table=True)` and run the Fast-RUA client with `--angled`. The table is 380 × 550 mm at shelf height. The table task requires a successful extraction followed by 500 consecutive 1 ms steps with the fingers open and no left pad contact. The center must be on the table inset by one puck radius, within 1.5 mm of the expected height, with linear speed below 5 mm/s and angular speed below 0.1 rad/s. The server reports `extracted` and `settled_s` separately.
+Export with `Cabinet(mass=0.5, friction=0.25, side_table=True)` and run the Fast-RUA client with `--angled`. The table is 380 × 550 mm at shelf height. After extraction, every hand in `extracted_by` must be commanded open and both of its fingers must open beyond 33 mm. All four pads must lose contact with the part. These and the placement criteria below must hold for 500 consecutive 1 ms steps. The center must be on the table inset by one puck radius, within 1.5 mm of the expected height, with linear speed below 5 mm/s and angular speed below 0.1 rad/s. The server reports `extracted` and `settled_s` separately.
 
 The export includes illustrative white, graphite and blue finishes, rubber wheels and the D455 housing. Its mass is already included in the fixed head. For external MuJoCo views enable `MjvOption.geomgroup[3]` to show the cover that the head sensor itself omits.
 

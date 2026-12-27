@@ -23,6 +23,7 @@ from tron2_sim.reset import arm_limits
 from tron2_sim.results import CompletionPolicy
 
 JAWS = tuple(f"grasper_{s}_jaw_{j}" for s in ("L", "R") for j in ("left", "right"))
+ARMS = ("left", "right")
 STROKE = 0.035127666
 ROOT = "/World/Robot"
 PUCK = "/World/Rack/Puck"
@@ -56,7 +57,7 @@ class Plant(MappedAdapter):
         self.limit = np.full(2, 17.0)
         self.speed = np.full(2, 0.1)
         self.tick = 0
-        self.held = 0
+        self.hold_steps = [0, 0]
         self.table = bool(world.stage.GetPrimAtPath("/World/Rack/Cabinet/side_top"))
         if self.table:
             top = world.stage.GetPrimAtPath("/World/Rack/Cabinet/side_top")
@@ -64,7 +65,7 @@ class Plant(MappedAdapter):
             dims = np.array(top.GetAttribute("xformOp:scale").Get())
             self.place_center = center + [0, 0, dims[2] / 2 + 0.017]
             self.place_radius = dims[:2] / 2 - 0.034
-        self.extracted = False
+        self.extracted_by = set()
         self.stable = 0
         self.peak = 0.0
         self.normal = np.zeros(4)
@@ -145,19 +146,24 @@ class Plant(MappedAdapter):
             "effort": self.tau[0, self.mi].tolist(),
         }
         openings = self.q[self.gi].reshape(2, 2).mean(axis=1) / STROKE
+        held = max(self.hold_steps)
         score = {
-            "held": self.held >= 500,
-            "hold_s": self.held * 0.001,
+            "held": held >= 500,
+            "hold_s": held * 0.001,
+            "hold_s_by_arm": {
+                arm: self.hold_steps[i] * 0.001 for i, arm in enumerate(ARMS)
+            },
             "clearance_m": margin,
             "final_m": self.part[:3],
             "rise_m": rise,
             "peak_m": self.peak,
             "side_table": self.table,
-            "extracted": self.extracted,
+            "extracted": bool(self.extracted_by),
+            "extracted_by": [ARMS[i] for i in sorted(self.extracted_by)],
             "settled_s": self.stable * 0.001,
             "success": self.stable >= 500
             if self.table
-            else bool(self.held >= 500 and margin > 0.01 and rise > 0.02),
+            else bool(held >= 500 and margin > 0.01 and rise > 0.02),
         }
         return {
             "step_id": self.tick,
@@ -212,31 +218,39 @@ class Plant(MappedAdapter):
             [np.linalg.norm(s.get_contact_force_matrix(self.dt)) for s in self.sensors],
             float,
         )
-        self.held = self.held + 1 if min(self.normal[:2]) > 0.01 else 0
-        self.peak = max(self.peak, self.part[2] - self.origin[2])
-        x, y, z = self.part[:3]
-        if self.held >= 500 and x < 0.296 and z - self.origin[2] > 0.02:
-            self.extracted = True
-        if self.table and self.extracted:
-            vel = self.puck.get_velocities()[0]
-            stable = (
-                np.all(
-                    abs(np.array([x, y]) - self.place_center[:2]) < self.place_radius
-                )
-                and abs(z - self.place_center[2]) < 0.0015
-                and self.command[0] > 0.95
-                and min(self.q[self.gi[:2]]) > 0.033
-                and max(self.normal[:2]) < 0.01
-                and np.linalg.norm(vel[:3]) < 0.005
-                and np.linalg.norm(vel[3:]) < 0.1
-            )
-            self.stable = self.stable + 1 if stable else 0
+        self._score_step()
         if self.tick % 40 == 0:
             row = self.snapshot()
             row.update(
                 command_seq=frame.command_seq, reference_q=list(frame.reference_q)
             )
             self.trace.write(json.dumps(row, allow_nan=False) + "\n")
+
+    def _score_step(self):
+        """Count uninterrupted contact on both fingers of the same hand."""
+        self.peak = max(self.peak, self.part[2] - self.origin[2])
+        x, y, z = self.part[:3]
+        for i, pair in enumerate(self.normal.reshape(2, 2)):
+            self.hold_steps[i] = self.hold_steps[i] + 1 if min(pair) > 0.01 else 0
+            if self.hold_steps[i] >= 500 and x < 0.296 and z - self.origin[2] > 0.02:
+                self.extracted_by.add(i)
+        if self.table and self.extracted_by:
+            vel = self.puck.get_velocities()[0]
+            jaws = self.q[self.gi].reshape(2, 2)
+            stable = (
+                np.all(
+                    abs(np.array([x, y]) - self.place_center[:2]) < self.place_radius
+                )
+                and abs(z - self.place_center[2]) < 0.0015
+                and all(
+                    self.command[i] > 0.95 and min(jaws[i]) > 0.033
+                    for i in self.extracted_by
+                )
+                and max(self.normal) < 0.01
+                and np.linalg.norm(vel[:3]) < 0.005
+                and np.linalg.norm(vel[3:]) < 0.1
+            )
+            self.stable = self.stable + 1 if stable else 0
 
     def advance(self, n):
         for _ in range(n):
@@ -277,7 +291,7 @@ class Plant(MappedAdapter):
             if not motion["reached"]:
                 raise ValueError(str(motion))
         elif op == "gripper":
-            i = ("left", "right").index(a["arm"])
+            i = ARMS.index(a["arm"])
             goal = float(a["opening"])
             if (
                 not 0 <= goal <= 1

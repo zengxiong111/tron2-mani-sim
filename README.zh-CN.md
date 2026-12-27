@@ -20,6 +20,14 @@ TRON2-Mani-Sim 让 Benchmark 通过同一套 Python 接口在 MuJoCo 和 Isaac S
 
 ## Isaac Sim 柜内取件放桌
 
+### Fast-RUA 单句指令实验
+
+[本次三轮实验](validation/artifacts/dam-isaac/single-task.json)沿用此前的开门柜、500 克工件、桌位与相机标定。**三轮均未夹住工件**，模型没有发出底盘指令，三次最高抬升均为 0 毫米。可对照[单句任务与输入设置](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task.md#中文)和[模型原始回复](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task-run.json)。
+
+[物理评测](validation/isaac-full.zh-CN.md#如何判分)分别记录左右手两指与工件的连续接触时间，任一只手都可以完成取件。桥接程序不把特定工件的接触信息、位姿或评分交给策略。
+
+### 之前有几何引导的搬放实验
+
 在 Isaac Sim 5.1 中，移动双臂 TRON2 用左夹爪从已开门的柜子中取出 **500 克金属工件**，放到生成场景时随机摆放的侧桌。Mani-Sim 运行原厂 V2.8.7 双臂控制器，闭环控制轮组、升降柱和夹指。PhysX 每 1 毫秒推进一次整机和自由工件的运动。
 
 1. 按[实时 RGB-D 指南](validation/isaac-native.zh-CN.md)导出场景并启动物理和 RTX 相机进程。复现实测需指定真机标定包，省略 `--seed` 可重新采样桌位。

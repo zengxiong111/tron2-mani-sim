@@ -23,6 +23,14 @@ The [two-turn pickup trials](https://github.com/zengxiong111/tron2-fast-rua/blob
 
 ## Cabinet to table in Isaac Sim
 
+### One instruction with Fast-RUA
+
+[Three new trials](validation/artifacts/dam-isaac/single-task.json) used the same open cabinet, 500 g workpiece, table and calibrated cameras as the earlier transfer. **None reached a grasp.** The model issued no base motion. The part rose 0 mm in every trial. See the [single-instruction client and input controls](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task.md) and [model replies](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task-run.json).
+
+The [physics evaluator](validation/isaac-full.md#interpret-the-score) times each hand's two pad contacts independently. Either hand can extract the part. The bridge withholds contact identity, part poses and scores from the policy.
+
+### Earlier transfer with geometric guidance
+
 The mobile TRON2 used its left gripper to take a **500 g metal part** from an open cabinet and place it on a side table sampled at scene generation. Mani-Sim runs the official V2.8.7 dual-arm controller and closes the feedback loops for the wheels, lift and fingers. Isaac Sim 5.1 advances the floating robot and free workpiece in PhysX at 1 ms intervals.
 
 1. Follow the [live RGB-D guide](validation/isaac-native.md) to export the scene and start the physics and RTX camera processes. Select the deployment calibration bundle to match the trial. Omit `--seed` to sample a new table position.
