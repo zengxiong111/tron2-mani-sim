@@ -1,11 +1,10 @@
 """Bounded offscreen RGB capture for a MuJoCo host with a read-only model."""
 
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import multiprocessing
 import threading
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 import numpy as np
-
 
 # One GL context and MjData per executor. The functions are module-level so
 # spawn only has to copy the model at startup, never the executor or live data.
@@ -32,7 +31,16 @@ def _render(state, capture, args):
 
 
 def _rgb(model, data, renderer, camera):
-    renderer.update_scene(data, camera=camera)
+    import mujoco as mj
+
+    if b"d455_housing\x00" in getattr(model, "names", b""):
+        options = mj.MjvOption()
+        # The mobile chassis adds the housing even when cameras are disabled.
+        head_id = mj.mj_name2id(model, mj.mjtObj.mjOBJ_CAMERA, "d455_depth")
+        options.geomgroup[3] = int(head_id < 0 or camera not in ("d455_depth", head_id))
+        renderer.update_scene(data, camera=camera, scene_option=options)
+    else:
+        renderer.update_scene(data, camera=camera)
     return renderer.render()
 
 
@@ -61,9 +69,13 @@ class MuJoCoCamera:
         self._owner = threading.get_ident()
         self._pending = None
         if process:
-            self._executor = ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn"))
+            self._executor = ProcessPoolExecutor(
+                max_workers=1, mp_context=multiprocessing.get_context("spawn")
+            )
         else:
-            self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mujoco-rgb")
+            self._executor = ThreadPoolExecutor(
+                max_workers=1, thread_name_prefix="mujoco-rgb"
+            )
         try:
             self._executor.submit(_open, model, width, height, camera).result()
         except BaseException:

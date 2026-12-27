@@ -1,0 +1,33 @@
+{
+  "episode": "native-cabinet-500g",
+  "attempt": 4,
+  "layouts_tested": 1,
+  "trace_sha256": "95ba406230309dc74b9fbdd0615386463c43fe94a5687863079d74dc775cfc13",
+  "cabinet_usdc_sha256": "d0913e19df1c94c13484cd749e0f9eaf13d4d6401d51bf19d8b0868bd19c826b",
+  "simulator": "Isaac Sim 5.1",
+  "robot": "DAM_TRON2A",
+  "arm_controller": "V2.8.7",
+  "part_mass_g": 500,
+  "friction": 0.25,
+  "physics_step_ms": 1,
+  "trace_period_ms": 40,
+  "trace_samples": 811,
+  "sim_time_s": [
+    1.56,
+    33.96
+  ],
+  "extracted": true,
+  "peak_lift_mm": 36.194,
+  "max_bilateral_contact_s": 22.451,
+  "settled_s": 1.108,
+  "disk_edge_margins_xy_mm": [
+    66.27,
+    87.8
+  ],
+  "sampled_optical_center_clearance_to_guard_mm": {
+    "head": 417.86,
+    "left_wrist": 101.824,
+    "right_wrist": 229.781
+  },
+  "success": true
+}

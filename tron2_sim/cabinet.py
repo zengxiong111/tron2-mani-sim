@@ -21,6 +21,7 @@ class Cabinet:
     shelf: float = 0.73
     front: float = 0.34
     slot: int = 1
+    side_table: bool = False
 
     def __post_init__(self):
         if not (
@@ -189,6 +190,20 @@ class Cabinet:
                     DARK,
                 )
                 cyl(f"cap{i}_{j}", f + 0.12, y, level + 0.027, 0.021, 0.008, AL)
+        if self.side_table:
+            box("side_top", 0.25, 0.84, z - 0.015, 0.38, 0.55, 0.03, (0.53, 0.37, 0.21))
+            for i, x in enumerate((0.18, 0.395)):
+                for j, y in enumerate((0.61, 1.07)):
+                    box(
+                        f"side_leg{i}_{j}",
+                        x,
+                        y,
+                        (z - 0.03) / 2,
+                        0.038,
+                        0.038,
+                        z - 0.03,
+                        DARK,
+                    )
         return items
 
     def install(self, world, body, main):

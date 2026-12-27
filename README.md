@@ -6,7 +6,7 @@
 [![MuJoCo on Ubuntu](validation/badges/mujoco.svg)](validation/upstream.json)
 [![Isaac Sim on Ubuntu](validation/badges/isaac.svg)](validation/upstream.json)
 
-[OEM grippers](#reproduce-the-oem-four-bar-grippers) · [Dynamic grasping](#dynamic-oem-grasping) · [How it works](#how-the-controller-works) · [Ubuntu quick start](#ubuntu-quick-start) · [Mobile manipulator](#mobile-manipulator) · [Benchmark API](#benchmark-api) · [Weekly updates](#weekly-updates-and-ubuntu-tests) · [Validation](validation/README.md)
+[OEM grippers](#reproduce-the-oem-four-bar-grippers) · [Dynamic grasping](#dynamic-oem-grasping) · [Isaac cabinet transfer](#cabinet-to-table-in-isaac-sim) · [How it works](#how-the-controller-works) · [Ubuntu quick start](#ubuntu-quick-start) · [Mobile manipulator](#mobile-manipulator) · [Benchmark API](#benchmark-api) · [Weekly updates](#weekly-updates-and-ubuntu-tests) · [Validation](validation/README.md)
 
 A reusable simulation bridge for the **official LimX Dynamics TRON 2 V2.8.7 dual-arm controller**. The original ARM64 controller runs in a disposable QEMU guest while MuJoCo or Isaac Sim advances the robot dynamics on the host. Benchmark code can submit joint and Cartesian Move goals, stream Servo targets, and query measured state through the same Python interface regardless of the simulator.
 
@@ -20,6 +20,16 @@ After preparing the DACH model and guest, run `python -m examples.tron2_pickup -
 The [fixed-camera report](https://github.com/zengxiong111/tron2-robodojo/blob/tron2/VISION.zh-CN.md) includes raw RGB-D frames and SAM3 localization. The [model trials](https://github.com/zengxiong111/tron2-fast-rua/blob/main/VISION.zh-CN.md) pair Fast-RUA-4B-SFT decisions with the executed commands and official rewards. The gripper starts aligned with the scissors and the lift path is fixed.
 
 The [two-turn pickup trials](https://github.com/zengxiong111/tron2-fast-rua/blob/main/TURNS.zh-CN.md) use finger geometry to check the close decision, then request another decision from a fresh frame before lifting. The [shared Isaac Lab world](validation/isaac-lab-shared.zh-CN.md) separately tests a selective DACH reset and controller fault recovery while other robots continue stepping.
+
+## Cabinet to table in Isaac Sim
+
+The mobile TRON2 used its left gripper to take a **500 g metal part** from an open cabinet and place it on a side table sampled at scene generation. Mani-Sim runs the official V2.8.7 dual-arm controller and closes the feedback loops for the wheels, lift and fingers. Isaac Sim 5.1 advances the floating robot and free workpiece in PhysX at 1 ms intervals.
+
+1. Follow the [live RGB-D guide](validation/isaac-native.md) to export the scene and start the physics and RTX camera processes. Select the deployment calibration bundle to match the trial. Omit `--seed` to sample a new table position.
+2. Start [Fast-RUA's native cabinet client](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/native-cabinet.md). The head and both wrists share one exposure step. The bridge keeps simulator object poses, table coordinates and scores private.
+3. Check `score.success` in `trace.jsonl` against the [placement criteria](validation/isaac-full.md). The part must clear the cabinet while held, leave both fingers and settle within the table boundary for at least 0.5 s.
+
+The [fourth trial](validation/artifacts/dam-isaac/native-cabinet.json) reached **36.2 mm** of lift and finished with **66.3 mm** of clearance to the nearest table edge after **1.108 s** of stable placement. The first three development attempts did not complete the task. All four used one sampled layout, a fixed head and a sliding-finger approximation. The minimum left wrist optical center clearance to the guard was 101.8 mm at 40 ms sampling intervals. This check excludes the housing and motion between samples.
 
 ## Reproduce the OEM four-bar grippers
 

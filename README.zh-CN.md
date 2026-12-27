@@ -6,7 +6,7 @@
 [![MuJoCo 在 Ubuntu 上的测试状态](validation/badges/mujoco.svg)](validation/upstream.json)
 [![Isaac Sim 在 Ubuntu 上的测试状态](validation/badges/isaac.svg)](validation/upstream.json)
 
-[原厂夹爪](#复现原厂四连杆夹爪) · [动力学抓取](#原厂夹爪动力学抓取) · [工作原理](#仿真控制器的工作原理) · [快速复现](#快速复现) · [移动底盘版](#移动底盘版) · [Benchmark API](#benchmark-api) · [每周更新与实测](#每周更新与实测) · [实测结果](validation/README.md)
+[原厂夹爪](#复现原厂四连杆夹爪) · [动力学抓取](#原厂夹爪动力学抓取) · [Isaac 取件放桌](#isaac-sim-柜内取件放桌) · [工作原理](#仿真控制器的工作原理) · [快速复现](#快速复现) · [移动底盘版](#移动底盘版) · [Benchmark API](#benchmark-api) · [每周更新与实测](#每周更新与实测) · [实测结果](validation/README.md)
 
 TRON2-Mani-Sim 让 Benchmark 通过同一套 Python 接口在 MuJoCo 和 Isaac Sim 中控制 TRON 2 双臂。控制器来自逐际动力 [TRON 2 固件版本记录](https://www.limxdynamics.com/zh/documents/920624900388032512) 中 2026-12-14 发布的 **主控软件 V2.8.7**。原版 ARM64 双臂运控插件运行在隔离的 QEMU 虚拟机中，仿真器在宿主机上运行。
 
@@ -17,6 +17,16 @@ TRON2-Mani-Sim 让 Benchmark 通过同一套 Python 接口在 MuJoCo 和 Isaac S
 [固定相机与 SAM3 记录](https://github.com/zengxiong111/tron2-robodojo/blob/tron2/VISION.zh-CN.md)提供 RGB-D 原始帧和深度检查。[模型与延迟实测](https://github.com/zengxiong111/tron2-fast-rua/blob/main/VISION.zh-CN.md)展示 Fast-RUA-4B-SFT 如何在预对准的布局中选择闭爪或保持开爪，包含两种指令的原始输出和官方判分。
 
 [两轮抓取实测](https://github.com/zengxiong111/tron2-fast-rua/blob/main/TURNS.zh-CN.md)结合深度和指间几何判断是否闭爪，再用新画面与夹指行程决定是否抬升。另在 [Isaac Lab 共享世界](validation/isaac-lab-shared.zh-CN.md)中验证了指定机器人单独复位、其他环境持续步进和延迟故障恢复。
+
+## Isaac Sim 柜内取件放桌
+
+在 Isaac Sim 5.1 中，移动双臂 TRON2 用左夹爪从已开门的柜子中取出 **500 克金属工件**，放到生成场景时随机摆放的侧桌。Mani-Sim 运行原厂 V2.8.7 双臂控制器，闭环控制轮组、升降柱和夹指。PhysX 每 1 毫秒推进一次整机和自由工件的运动。
+
+1. 按[实时 RGB-D 指南](validation/isaac-native.zh-CN.md)导出场景并启动物理和 RTX 相机进程。复现实测需指定真机标定包，省略 `--seed` 可重新采样桌位。
+2. 在 [Fast-RUA 仓库](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/native-cabinet.md#中文)启动 `native_cabinet`。头部和双腕相机在同一物理步曝光，策略读不到仿真中的工件位姿、桌子坐标和评分。
+3. 按[放置判据](validation/isaac-full.zh-CN.md)核对 `trace.jsonl` 的 `score.success`。工件须夹持出柜、脱离双指，并在桌内稳定至少 0.5 秒。
+
+[第四轮实测记录](validation/artifacts/dam-isaac/native-cabinet.json)显示工件最高升起 **36.2 毫米**，落稳后距最近桌边 **66.3 毫米**，结束时已连续稳定 **1.108 秒**。前三轮调试未完成任务。四轮沿用同一随机布局，头部固定，夹指用滑动关节近似。每 40 毫秒采样的左腕光心到柜门构件最小距离为 101.8 毫米，这项检查未覆盖相机外壳或采样间隙。
 
 ## 复现原厂四连杆夹爪
 

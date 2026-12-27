@@ -25,7 +25,25 @@ def attach_dam(tree, xml):
     base.set("pos", "-0.16 0 " + source.get("pos").split()[2])
     platform = source.find("body[@name='lift_platform_Link']")
     base.append(platform)
-    meshes = {geom.get("mesh") for geom in platform.iter("geom")}
+    # The grasper variant already accounts for the D455 in its 0.61 kg
+    # pitch link. Add only the missing DAM housing, leaving calibrated
+    # optics and the dynamic mass unchanged. Group 3 hides it from itself.
+    camera = source.find(".//body[@name='d455_Link']")
+    head = base.find(".//body[@name='head_pitch_Link']")
+    ET.SubElement(
+        head,
+        "geom",
+        {
+            "name": "d455_housing",
+            "mesh": "d455_Link",
+            "class": "visual",
+            "group": "3",
+            "rgba": "0.12 0.15 0.19 1",
+            "pos": camera.get("pos"),
+            "quat": camera.get("quat"),
+        },
+    )
+    meshes = {geom.get("mesh") for geom in platform.iter("geom")} | {"d455_Link"}
     for mesh in dam.findall("asset/mesh"):
         if mesh.get("name") in meshes:
             mesh.set("file", str(path.parents[1] / "meshes" / mesh.get("file")))

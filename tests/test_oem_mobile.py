@@ -4,6 +4,7 @@ import os
 import unittest
 from importlib.util import find_spec
 from pathlib import Path
+from unittest.mock import Mock
 
 import numpy as np
 
@@ -17,6 +18,29 @@ XML = Path(
 
 
 class MobileGuardTests(unittest.TestCase):
+    @unittest.skipUnless(find_spec("mujoco"), "requires MuJoCo")
+    def test_housing_visible_except_from_head_camera(self):
+        import mujoco
+
+        from tron2_sim.camera import _rgb
+
+        for mounted in (False, True):
+            optics = '<camera name="d455_depth"/>' if mounted else ""
+            model = mujoco.MjModel.from_xml_string(
+                '<mujoco><worldbody><geom name="d455_housing" type="sphere" size=".01" group="3"/>'
+                + optics
+                + '<camera name="wrist"/></worldbody></mujoco>'
+            )
+            renderer = Mock()
+            views = [(-1, 1), ("wrist", 1), (model.camera("wrist").id, 1)]
+            if mounted:
+                views.extend([("d455_depth", 0), (model.camera("d455_depth").id, 0)])
+            for camera, expected in views:
+                with self.subTest(mounted=mounted, camera=camera):
+                    _rgb(model, None, renderer, camera)
+                    option = renderer.update_scene.call_args.kwargs["scene_option"]
+                    self.assertEqual(option.geomgroup[3], expected)
+
     def test_drive_rejects_invalid_commands_before_enqueue(self):
         runtime = OEMRuntime.__new__(OEMRuntime)
         runtime._drive = object()
