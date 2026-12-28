@@ -113,6 +113,17 @@ python -m examples.isaac_optical_clearance "$RUN/trace.jsonl" --profile "$RUN/ca
 
 ## Cabinet transfer results
 
+### Visual grounding and feedback control
+
+[All six live runs](artifacts/dam-isaac/single-task-visual.json) include a direct motor control and five high-level trials. [Fast-RUA](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/visual-grounding.md) sees only the initial three images and one sentence. It returns a pixel, named destination and plan. The controller computes grasp, base movement and release conditions from subsequent RGB-D and proprioception. The final run lifted the 500 g part 35.3 mm and released it onto the table, where it settled for 1.145 s. Only one table layout was tested end to end.
+
+After the trial, put the matching `trace.jsonl` and `cabinet.usdc` beside `events.json` and `frames/`. Run the following from the repository root. This offline audit scores model clicks separately from visual estimates using USD ray intersections and depth agreement within 2 mm. It interpolates the recorded part poses between 40 ms trace samples.
+
+```bash
+python validation/isaac_visual_audit.py results/grounded \
+  --cabinet results/grounded/cabinet.usdc --out results/grounded/visual-audit.json
+```
+
 ### One instruction with Fast-RUA
 
 With the two LimX D405 housings and brackets installed, the [500 g rerun](artifacts/dam-isaac/single-task-d405.json) ended with **0 mm lift**. Both cameras cleared their housings at all 15 exposures. Of the [14 model decisions](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task-d405.json), 12 changed or repeated a gripper setting. Two pixel commands pointed to a cabinet rail and the back panel. Motion checks rejected both. The model issued no base command.

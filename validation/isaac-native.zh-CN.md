@@ -113,6 +113,17 @@ python -m examples.isaac_optical_clearance "$RUN/trace.jsonl" --profile "$RUN/ca
 
 ## 柜内取件放桌实测
 
+### 单句视觉定位与搬放
+
+[整机记录](artifacts/dam-isaac/single-task-visual.json)保留了逐动作对照和五轮高层控制。[Fast-RUA](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/visual-grounding.md#中文) 只在首次曝光后接收一句任务与三路原图，返回工件选点、目的地和操作计划。执行器通过后续 RGB-D 与本体反馈计算抓姿、底盘路径和松爪条件。在最后一轮，500 克工件抬升最高 35.3 毫米，脱离夹爪后在桌面稳定 1.145 秒。完整任务只验证了一个桌位。
+
+在采集结束后，将同轮的 `trace.jsonl` 和 `cabinet.usdc` 放到含 `events.json` 与 `frames/` 的本地目录。在仓库根目录执行以下命令，使用独立的 USD 射线与深度比对，分开统计模型原始选点与视觉估计。只在离线评分时使用工件位姿。深度容差为 2 毫米，物理记录每 40 毫秒采样。
+
+```bash
+python validation/isaac_visual_audit.py results/grounded \
+  --cabinet results/grounded/cabinet.usdc --out results/grounded/visual-audit.json
+```
+
 ### Fast-RUA 单句指令实验
 
 装上两套 LimX D405 机身和支架后，[500 克工件复测](artifacts/dam-isaac/single-task-d405.json)的**最大抬升为 0 毫米**。15 组曝光中，双腕均未被相机外壳遮挡。[模型的 14 次决策](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task-d405.json)中有 12 次设置夹爪开度，两次像素选点分别落在柜内导轨和背板上，均被运动检查拦截。模型没有发出底盘指令。

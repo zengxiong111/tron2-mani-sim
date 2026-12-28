@@ -1,0 +1,146 @@
+{
+  "episode": "single-task-visual",
+  "simulator": "Isaac Sim 5.1",
+  "robot": "DAM_TRON2A",
+  "arm_controller": "V2.8.7",
+  "part_mass_g": 500,
+  "friction": 0.25,
+  "layouts_tested": 1,
+  "cabinet_usdc_sha256": "d0913e19df1c94c13484cd749e0f9eaf13d4d6401d51bf19d8b0868bd19c826b",
+  "robot_usdc_sha256": "8863871babe0b14d5cef737fcc3f407132d8360b8969d747b55bfa07be1e84b6",
+  "physics_step_ms": 1,
+  "trace_period_ms": 40,
+  "trials": [
+    {
+      "id": "direct",
+      "trace_sha256": "fdcec5d9cf9649614287557b3369ca93d1535ac75c10cab90d254a71f2922efa",
+      "first_exposure": 1525,
+      "final_exposure": 32515,
+      "trace_samples_in_window": 774,
+      "first_sample": 1560,
+      "last_sample": 32480,
+      "peak_lift_mm": 0.0,
+      "sampled_peak_pad_force_n": 0.0,
+      "max_sampled_hold_s_by_arm": {
+        "left": 0.0,
+        "right": 0.0
+      },
+      "max_sampled_part_displacement_mm": 0.0,
+      "max_sampled_chassis_displacement_mm": 0.85,
+      "extracted": false,
+      "extracted_by": [],
+      "settled_s": 0.0,
+      "success": false
+    },
+    {
+      "id": "grounded",
+      "trace_sha256": "f09eb86ffc4f74cb9482844f1630f4cba2320adbaa07192ae269a4d30f25d324",
+      "first_exposure": 1345,
+      "final_exposure": 23487,
+      "trace_samples_in_window": 554,
+      "first_sample": 1360,
+      "last_sample": 23480,
+      "peak_lift_mm": 35.3945,
+      "sampled_peak_pad_force_n": 20.308,
+      "max_sampled_hold_s_by_arm": {
+        "left": 14.257,
+        "right": 0.0
+      },
+      "max_sampled_part_displacement_mm": 821.427,
+      "max_sampled_chassis_displacement_mm": 773.809,
+      "extracted": true,
+      "extracted_by": [
+        "left"
+      ],
+      "settled_s": 0.0,
+      "success": false
+    },
+    {
+      "id": "transfer",
+      "trace_sha256": "b15b2c5e3c113edf297a018814718f0361384c31061a4ddec37767e922643b04",
+      "first_exposure": 2750,
+      "final_exposure": 5560,
+      "trace_samples_in_window": 71,
+      "first_sample": 2760,
+      "last_sample": 5560,
+      "peak_lift_mm": 0.0,
+      "sampled_peak_pad_force_n": 0.0,
+      "max_sampled_hold_s_by_arm": {
+        "left": 0.0,
+        "right": 0.0
+      },
+      "max_sampled_part_displacement_mm": 0.0,
+      "max_sampled_chassis_displacement_mm": 0.08,
+      "extracted": false,
+      "extracted_by": [],
+      "settled_s": 0.0,
+      "success": false
+    },
+    {
+      "id": "retry",
+      "trace_sha256": "be6763ee43220c1fcbfd7c9d221ecc49bef962b7782b7a70a1d623c8ed2d43d4",
+      "first_exposure": 1665,
+      "final_exposure": 4660,
+      "trace_samples_in_window": 75,
+      "first_sample": 1680,
+      "last_sample": 4640,
+      "peak_lift_mm": 0.0,
+      "sampled_peak_pad_force_n": 0.0,
+      "max_sampled_hold_s_by_arm": {
+        "left": 0.0,
+        "right": 0.0
+      },
+      "max_sampled_part_displacement_mm": 0.0,
+      "max_sampled_chassis_displacement_mm": 0.083,
+      "extracted": false,
+      "extracted_by": [],
+      "settled_s": 0.0,
+      "success": false
+    },
+    {
+      "id": "fine",
+      "trace_sha256": "cbb5051eb2093d0acb391ac8f3975715d8e37b4ebf90959069f37e53551adda7",
+      "first_exposure": 1640,
+      "final_exposure": 12666,
+      "trace_samples_in_window": 276,
+      "first_sample": 1640,
+      "last_sample": 12640,
+      "peak_lift_mm": 0.0064,
+      "sampled_peak_pad_force_n": 17.0181,
+      "max_sampled_hold_s_by_arm": {
+        "left": 1.478,
+        "right": 0.0
+      },
+      "max_sampled_part_displacement_mm": 0.2435,
+      "max_sampled_chassis_displacement_mm": 152.654,
+      "extracted": false,
+      "extracted_by": [],
+      "settled_s": 0.0,
+      "success": false
+    },
+    {
+      "id": "destination",
+      "trace_sha256": "99a3b1e856e3ea49fdea62006f663e5462133dc7fbcee3805802754f42778cc0",
+      "first_exposure": 1730,
+      "final_exposure": 29867,
+      "trace_samples_in_window": 703,
+      "first_sample": 1760,
+      "last_sample": 29840,
+      "peak_lift_mm": 35.2571,
+      "sampled_peak_pad_force_n": 31.4349,
+      "max_sampled_hold_s_by_arm": {
+        "left": 15.967,
+        "right": 0.0
+      },
+      "max_sampled_part_displacement_mm": 792.6716,
+      "max_sampled_chassis_displacement_mm": 770.384,
+      "extracted": true,
+      "extracted_by": [
+        "left"
+      ],
+      "settled_s": 1.145,
+      "success": true
+    }
+  ],
+  "wrist_hardware": "LimX DACH_TRON2A 0b68a82 CAD, calibrated D405 cases and stock brackets, deployment box colliders"
+}

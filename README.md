@@ -50,7 +50,8 @@ Check that `pass_functional` and `perturbation_test.passed` are both `true` in `
 
 | 500 g workpiece trial | Physics result |
 | --- | --- |
-| [One instruction with both D405 housings](validation/artifacts/dam-isaac/single-task-d405.json) | No grasp. Peak lift was 0 mm. |
+| [One instruction with visual grounding](validation/artifacts/dam-isaac/single-task-visual.json) | Transferred and released. Peak lift was 35.3 mm. Settled for 1.145 s. |
+| [Direct control with both D405 housings](validation/artifacts/dam-isaac/single-task-d405.json) | No grasp. Peak lift was 0 mm. |
 | [Earlier trial with geometric candidates](validation/artifacts/dam-isaac/native-cabinet.json) | Trial 4 completed the transfer. Peak lift was 36.2 mm and the part settled for 1.108 s. |
 
 The trials used one table position, an open cabinet and a fixed head. The OEM MuJoCo scene models the four-bar grippers. The Isaac task approximates the fingers with sliders. See [trial conditions and results](validation/isaac-native.md#cabinet-transfer-results).

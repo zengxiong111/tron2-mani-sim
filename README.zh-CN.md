@@ -50,7 +50,8 @@ python -m tron2_sim --backend mujoco --probe --out results/mujoco-probe
 
 | 500 克工件实验 | 物理结果 |
 | --- | --- |
-| [单句指令，含双腕 D405 外壳](validation/artifacts/dam-isaac/single-task-d405.json) | 未夹住工件，最大抬升 0 毫米 |
+| [单句定位与闭环搬放](validation/artifacts/dam-isaac/single-task-visual.json) | 取出并放稳，最大抬升 35.3 毫米，稳定 1.145 秒 |
+| [单句逐动作控制，含双腕 D405 外壳](validation/artifacts/dam-isaac/single-task-d405.json) | 未夹住工件，最大抬升 0 毫米 |
 | [提供几何候选的早期实验](validation/artifacts/dam-isaac/native-cabinet.json) | 第 4 轮取出并放稳，最大抬升 36.2 毫米，稳定放置 1.108 秒 |
 
 实验仅覆盖一个桌位。柜门预先打开，头部固定。MuJoCo 的原厂夹爪场景使用四连杆机构，Isaac 整机实验用滑动夹指近似。详见[实验条件与结果](validation/isaac-native.zh-CN.md#柜内取件放桌实测)。
