@@ -74,7 +74,7 @@ class IsaacOEMTests(unittest.TestCase):
             self.assertAlmostEqual(surface.GetStaticFrictionAttr().Get(), 0.25)
             self.assertAlmostEqual(surface.GetDynamicFrictionAttr().Get(), 0.25)
         robot = [p for p in self.stage.Traverse() if p.GetPath().HasPrefix(ROOT)]
-        self.assertEqual(sum(p.HasAPI(P.CollisionAPI) for p in robot), 36)
+        self.assertEqual(sum(p.HasAPI(P.CollisionAPI) for p in robot), 40)
         self.assertEqual(sum(p.IsA(P.RevoluteJoint) for p in robot), 22)
         self.assertEqual(sum(p.IsA(P.PrismaticJoint) for p in robot), 5)
 
@@ -105,6 +105,10 @@ class IsaacOEMTests(unittest.TestCase):
             "base_Link": "WarmWhite",
             "head_pitch_Link": "WarmWhite",
             "d455_housing": "Sensor",
+            "d405_housing_L": "Aluminum",
+            "d405_housing_R": "Aluminum",
+            "d405_bracket_L": "BlackMetal",
+            "d405_bracket_R": "BlackMetal",
             "elbow_L_Link": "Graphite",
             "chassis_Link": "Blue",
             "lift_stand_Link": "WarmWhite",
@@ -112,6 +116,32 @@ class IsaacOEMTests(unittest.TestCase):
             "grasper_L_jaw_left_Link": "BlackMetal",
         }.items():
             self.assertEqual(finishes[source], name)
+
+    def test_both_wrist_assemblies_are_rigid_children(self):
+        from pxr import UsdGeom, UsdPhysics
+
+        for side in "LR":
+            link = self.stage.GetPrimAtPath(f"{ROOT}/wrist_roll_{side}_Link")
+            sources = {
+                p.GetCustomDataByKey("tron2:source"): p for p in link.GetChildren()
+            }
+            for key in ("D405_", "plate_"):
+                box = sources[key + side]
+                self.assertTrue(box.IsA(UsdGeom.Cube))
+                self.assertTrue(box.HasAPI(UsdPhysics.CollisionAPI))
+            for key, faces in (("housing", 952), ("bracket", 1508)):
+                part = sources[f"d405_{key}_{side}"]
+                self.assertFalse(part.HasAPI(UsdPhysics.RigidBodyAPI))
+                self.assertFalse(part.HasAPI(UsdPhysics.CollisionAPI))
+                if part.IsA(UsdGeom.Mesh):
+                    triangles = UsdGeom.Mesh(part).GetFaceVertexCountsAttr().Get()
+                    self.assertEqual(len(triangles), faces)
+                    for i in range(2):
+                        self.assertTrue(
+                            sources[f"d405_glass_{side}_{i}"].IsA(UsdGeom.Cylinder)
+                        )
+                else:
+                    self.assertTrue(part.IsA(UsdGeom.Cube))
 
     def test_joint_frames_reconstruct_prepare_and_open_hands(self):
         from pxr import Gf

@@ -1,0 +1,188 @@
+{
+  "episode": "single-task-cabinet-d405",
+  "simulator": "Isaac Sim 5.1",
+  "robot": "DAM_TRON2A",
+  "arm_controller": "V2.8.7",
+  "part_mass_g": 500,
+  "friction": 0.25,
+  "layouts_tested": 1,
+  "cabinet_usdc_sha256": "d0913e19df1c94c13484cd749e0f9eaf13d4d6401d51bf19d8b0868bd19c826b",
+  "robot_usdc_sha256": "8863871babe0b14d5cef737fcc3f407132d8360b8969d747b55bfa07be1e84b6",
+  "physics_step_ms": 1,
+  "trace_period_ms": 40,
+  "trials": [
+    {
+      "id": "sample",
+      "trace_sha256": "544a2a5d50b7d04810514abe1a47ceb609e82a8917b8d6bd38bcd28f714a08b2",
+      "first_exposure": 1475,
+      "final_exposure": 24295,
+      "trace_samples_in_window": 571,
+      "first_sample": 1480,
+      "last_sample": 24280,
+      "peak_lift_mm": 0.0,
+      "sampled_peak_pad_force_n": 0.0,
+      "max_sampled_hold_s_by_arm": {
+        "left": 0.0,
+        "right": 0.0
+      },
+      "max_sampled_part_displacement_mm": 0.0,
+      "max_sampled_chassis_displacement_mm": 0.646,
+      "extracted": false,
+      "extracted_by": [],
+      "settled_s": 0.0,
+      "success": false
+    }
+  ],
+  "wrist_hardware": "LimX DACH_TRON2A 0b68a82 CAD, calibrated D405 cases and stock brackets, deployment box colliders",
+  "optical_audit": {
+    "reference": "Fast-RUA-TRON2 67b8b5f measured rectified profile and FK",
+    "exposures_including_final": 15,
+    "rgbd_images": 45,
+    "pose_max_vs_deployment": {
+      "left_wrist": {
+        "mm": 3.8586212726148196e-07,
+        "deg": 5.7678571594649914e-08,
+        "K_abs": 0.0,
+        "grid_transfer_px": 2.823458075606142e-06
+      },
+      "right_wrist": {
+        "mm": 1.2951757475631193e-07,
+        "deg": 1.9429178893313552e-08,
+        "K_abs": 0.0,
+        "grid_transfer_px": 9.471942801272516e-07
+      },
+      "head": {
+        "mm": 2.2301825219878387e-13,
+        "deg": 7.031899680522223e-15,
+        "K_abs": 0.0,
+        "grid_transfer_px": 1.5937067187325987e-12
+      }
+    },
+    "wrist_near_clip_mm": 5.0,
+    "validation_scope": "Simulation compared with the deployment software. Does not measure hardware accuracy.",
+    "left_wrist": {
+      "upstream_mesh_sha256": "f64792ca92b2626a17735b7534e1ee586dcbf2e7b59e12a1a57c0a6b5648fff1",
+      "cad": {
+        "housing": {
+          "vertices": 478,
+          "triangles": 952,
+          "max_vertex_error_mm": 0.000483987,
+          "triangle_winding_matches": true
+        },
+        "bracket": {
+          "vertices": 755,
+          "triangles": 1508,
+          "max_vertex_error_mm": 2.549e-06,
+          "triangle_winding_matches": true
+        }
+      },
+      "assembly": {
+        "frame": "rigid wrist link",
+        "comparison": "Calibrated housing rear face relative to the nominal bracket plane. Positive projects into the plate, negative away. The values describe the digital assembly only.",
+        "normal_delta_deg": 0.21338847,
+        "signed_offset_range_mm": [
+          0.92633296,
+          1.107232549
+        ]
+      },
+      "collision": {
+        "D405_L": {
+          "size_mm": [
+            42.0,
+            42.0,
+            23.0
+          ],
+          "center_error_mm": 0.0,
+          "size_vector_error_mm": 8.02e-07,
+          "rotation_error_deg": 2.338e-06,
+          "enabled": true,
+          "visible": false
+        },
+        "plate_L": {
+          "size_mm": [
+            104.5,
+            45.0,
+            14.1
+          ],
+          "center_error_mm": 0.0,
+          "size_vector_error_mm": 3.639e-06,
+          "rotation_error_deg": 0.0,
+          "enabled": true,
+          "visible": false
+        }
+      },
+      "visibility": {
+        "ray_hits_selected_glass_all_samples": true,
+        "max_ray_to_glass_center_mm": 0.984277766,
+        "glass_radius_mm": 4.8,
+        "max_ray_to_rim_center_mm": 0.985215709,
+        "max_housing_and_glass_depth_mm": 3.896235529,
+        "min_clip_margin_mm": 1.103764471,
+        "max_deployment_position_error_mm": 3.86e-07,
+        "max_deployment_rotation_error_deg": 5.8e-08
+      }
+    },
+    "right_wrist": {
+      "upstream_mesh_sha256": "6b7ec55e9eb01f5733c9cf63a94eef18dbff7a93ee29fa4822cc3f7126164954",
+      "cad": {
+        "housing": {
+          "vertices": 478,
+          "triangles": 952,
+          "max_vertex_error_mm": 0.000484165,
+          "triangle_winding_matches": true
+        },
+        "bracket": {
+          "vertices": 755,
+          "triangles": 1508,
+          "max_vertex_error_mm": 2.549e-06,
+          "triangle_winding_matches": true
+        }
+      },
+      "assembly": {
+        "frame": "rigid wrist link",
+        "comparison": "Calibrated housing rear face relative to the nominal bracket plane. Positive projects into the plate, negative away. The values describe the digital assembly only.",
+        "normal_delta_deg": 1.628342434,
+        "signed_offset_range_mm": [
+          -1.738170563,
+          -0.423184237
+        ]
+      },
+      "collision": {
+        "D405_R": {
+          "size_mm": [
+            42.0,
+            42.0,
+            23.0
+          ],
+          "center_error_mm": 0.0,
+          "size_vector_error_mm": 8.02e-07,
+          "rotation_error_deg": 2.012e-06,
+          "enabled": true,
+          "visible": false
+        },
+        "plate_R": {
+          "size_mm": [
+            104.5,
+            45.0,
+            14.1
+          ],
+          "center_error_mm": 0.0,
+          "size_vector_error_mm": 3.639e-06,
+          "rotation_error_deg": 0.0,
+          "enabled": true,
+          "visible": false
+        }
+      },
+      "visibility": {
+        "ray_hits_selected_glass_all_samples": true,
+        "max_ray_to_glass_center_mm": 1.16e-07,
+        "glass_radius_mm": 4.8,
+        "max_ray_to_rim_center_mm": 0.000363217,
+        "max_housing_and_glass_depth_mm": 3.700322305,
+        "min_clip_margin_mm": 1.299677695,
+        "max_deployment_position_error_mm": 1.3e-07,
+        "max_deployment_rotation_error_deg": 1.9e-08
+      }
+    }
+  }
+}

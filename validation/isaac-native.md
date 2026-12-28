@@ -33,7 +33,9 @@ PY
 python -m unittest discover -s tests -p test_isaac_rgbd.py -v
 ```
 
-For a measured profile, replace `nominal` above with the absolute path to your private `calibration_bundle.json` before export. Verify `deployment_bundle` in the output. The nominal profile prints `simulation_defaults` and uses illustrative wrist mounts. Keep the profile and its source files private. The tests cover projection, encoding, exposure checks, private fields and camera FK. They skip optional checks when their dependencies are absent.
+For the original wrist meshes, set `TRON2_DACH_MESHES` to the [LimX DACH mesh folder](https://github.com/limxdynamics/tron2-robot-description/tree/0b68a827353edadec31fcbc06a6c731310654a45/tron2a/DACH_TRON2A/meshes) before export. Use the same DAM, mesh directory and calibration on the Fast-RUA host. Re-export `robot.usdc` and `camera_profile.json` together after changing calibration. The wrist housings and brackets are included in the USD, so the Isaac host needs no extra STL files.
+
+For a measured profile, replace `nominal` above with the absolute path to your private `calibration_bundle.json` before export. Verify `deployment_bundle` in the output. The nominal profile prints `simulation_defaults` and uses the factory 15° mount with approximate intrinsics. Keep the profile and its source files private. The tests cover projection, encoding, exposure checks, private fields and camera FK. They skip optional checks when their dependencies are absent.
 
 [Scene generation](../examples/isaac_shuffle.py) translates the tabletop and legs together, keeping the cabinet and 500 g part fixed at their initial locations. Reuse the seed for comparisons or omit it to sample a new table position. Generate the assets once before either process starts. Restart both for a new layout.
 

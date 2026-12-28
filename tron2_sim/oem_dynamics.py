@@ -38,7 +38,7 @@ def build_oem_scene(
     gaps = finite_values(openings, 2, "openings")
     if not all(0 <= x <= 1 for x in gaps):
         raise ValueError("openings must be in [0, 1]")
-    tree = _model_tree(root, cameras=True, tabletop=True)
+    tree = _model_tree(root, cameras=True, tabletop=True, dam_xml=dam_xml)
     world = tree.find("worldbody")
     base = world.find("body[@name='base_Link']")
     if dam_xml is None:

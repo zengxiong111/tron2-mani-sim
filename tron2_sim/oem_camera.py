@@ -199,6 +199,7 @@ def configure_cameras(tree, calibration):
     ET.SubElement(
         custom, "text", name=_PROFILE, data=json.dumps(profile, separators=(",", ":"))
     )
+    return profile
 
 
 def measured_profile(model):
@@ -232,7 +233,7 @@ def camera_profile(model, *, width=640, height=480):
         source = (
             "V2.8.7 DACH robot.xml"
             if name == "head"
-            else "nominal D405 case center aimed at grasp30"
+            else "nominal D405 optical axis through LimX stereo aperture"
         )
         cameras[name] = {
             "name": sensor,

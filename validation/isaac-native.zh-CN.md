@@ -33,7 +33,9 @@ PY
 python -m unittest discover -s tests -p test_isaac_rgbd.py -v
 ```
 
-要使用实测标定，请在导出前把上面的 `nominal` 换成私有 `calibration_bundle.json` 的绝对路径，检查输出为 `deployment_bundle`。名义配置显示 `simulation_defaults`，腕部安装位姿仅供演示。相机配置和原始标定请保存在本地。测试覆盖投影、编码、曝光步号、私有字段和相机正运动学，依赖缺失时会跳过对应的可选项。
+导出前将 `TRON2_DACH_MESHES` 指向 [LimX DACH 网格目录](https://github.com/limxdynamics/tron2-robot-description/tree/0b68a827353edadec31fcbc06a6c731310654a45/tron2a/DACH_TRON2A/meshes)，即可使用原厂腕部机身和支架。Fast-RUA 主机应使用相同的 DAM、网格和标定。修改标定后请一同重新导出 `robot.usdc` 和 `camera_profile.json`。USD 已包含机身和支架，Isaac 主机无需另装 STL。
+
+要使用实测标定，请在导出前把上面的 `nominal` 换成私有 `calibration_bundle.json` 的绝对路径，检查输出为 `deployment_bundle`。名义配置显示 `simulation_defaults`，使用原厂 15° 安装角和近似内参。相机配置和原始标定请保存在本地。测试覆盖投影、编码、曝光步号、私有字段和相机正运动学，依赖缺失时会跳过对应的可选项。
 
 [场景生成脚本](../examples/isaac_shuffle.py)将侧桌桌面与桌腿一起平移，保持柜体和 500 g 工件的初始位置。对比实验可复用种子，省略种子会重新采样桌子位置。在启动两个进程之前统一生成一次资产。更换布局后需要重启两个进程。
 

@@ -100,7 +100,7 @@ def load_oem_model(
 
     Preserve the original floating base, joint order, four-bar constraints,
     inertias and collision meshes. Optional cameras use a deployment bundle
-    when available. Pass calibration="nominal" for stock head and illustrative
+    when available. Pass calibration="nominal" for stock head and nominal
     wrist mounts, or a path to select a measured bundle explicitly.
     The optional table and two fixed blocks are for static previews only.
     """
@@ -109,7 +109,7 @@ def load_oem_model(
     return _compile(_model_tree(root, cameras, tabletop, calibration), cameras)
 
 
-def _model_tree(root, cameras, tabletop, calibration=None):
+def _model_tree(root, cameras, tabletop, calibration=None, *, dam_xml=None):
     xml = _verified_xml(Path(root))
     tree = ET.parse(xml).getroot()
     tree.find("compiler").set("meshdir", str((xml.parent / "../meshes").resolve()))
@@ -137,26 +137,14 @@ def _model_tree(root, cameras, tabletop, calibration=None):
             xyaxes="0 -1 0 0 0 1",
             fovy="70.840779",
         )
-        # Approximate each lens by the deployment preview's nominal D405
-        # housing center. Aim at grasp30, with image right along wrist -Y.
-        # The real optical transforms must come from device calibration.
-        center = np.array([0.073195, 0.0, -0.089676])
-        forward = _WRIST_TO_TCP - [0.0, 0.0, 0.03] - center
-        right = np.array([0.0, -1.0, 0.0])
-        up = np.cross(right, forward)
+        from .oem_camera import configure_cameras
+        from .oem_wrist import add_wrist_hardware
+
         for arm, side in _ARMS.items():
             wrist = tree.find(f".//body[@name='wrist_roll_{side}_Link']")
-            ET.SubElement(
-                wrist,
-                "camera",
-                name=f"d405_{arm}",
-                fovy="60",
-                pos=" ".join(map(str, center)),
-                xyaxes=" ".join(map(str, np.r_[right, up])),
-            )
-        from .oem_camera import configure_cameras
-
-        configure_cameras(tree, calibration)
+            ET.SubElement(wrist, "camera", name=f"d405_{arm}", fovy="60")
+        profile = configure_cameras(tree, calibration)
+        add_wrist_hardware(tree, profile, dam_xml)
         # Exclude overlaid collision proxies and mocap axes from camera images.
         # Physical contact properties and the underlying visual meshes stay intact.
         for geom in tree.findall("worldbody//geom"):

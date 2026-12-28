@@ -22,7 +22,9 @@ TRON2-Mani-Sim 让 Benchmark 通过同一套 Python 接口在 MuJoCo 和 Isaac S
 
 ### Fast-RUA 单句指令实验
 
-[本次三轮实验](validation/artifacts/dam-isaac/single-task.json)沿用此前的开门柜、500 克工件、桌位与相机标定。**三轮均未夹住工件**，模型没有发出底盘指令，三次最高抬升均为 0 毫米。可对照[单句任务与输入设置](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task.md#中文)和[模型原始回复](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task-run.json)。
+装上两套 LimX D405 机身和支架后，[500 克工件复测](validation/artifacts/dam-isaac/single-task-d405.json)的**最大抬升为 0 毫米**。15 组曝光中，双腕均未被相机外壳遮挡。[模型的 14 次决策](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task-d405.json)中有 12 次设置夹爪开度，两次像素选点分别落在柜内导轨和背板上，均被运动检查拦截。模型没有发出底盘指令。
+
+[此前三轮实验](validation/artifacts/dam-isaac/single-task.json)沿用此前的开门柜、500 克工件、桌位与相机标定。**三轮均未夹住工件**，模型没有发出底盘指令，三次最高抬升均为 0 毫米。可对照[单句任务与输入设置](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task.md#中文)和[模型原始回复](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task-run.json)。
 
 [物理评测](validation/isaac-full.zh-CN.md#如何判分)分别记录左右手两指与工件的连续接触时间，任一只手都可以完成取件。桥接程序不把特定工件的接触信息、位姿或评分交给策略。
 
@@ -64,7 +66,11 @@ python -m unittest discover -s tests -p 'test_oem_gripper.py' -v
 
 ### 头部与双腕相机
 
-三路 RGB-D 使用[真机标定包格式](https://github.com/bcTiann/Fast-RUA-TRON2/blob/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0/harness/src/rua_harness/real/tron2/calibration.py)。将 `TRON2_CAMERA_BUNDLE` 指向 `calibration_bundle.json`，并保留同目录的原始内外参 JSON。标定文件不随仓库分发。自动查找顺序为显式配置、下方默认路径、`~/.local/share/tron2/active/sp_vision/data/final_calibration_20261209/calibration_bundle.json`。找不到自动路径时使用名义参数。显式指定无效文件会报错。设置 `TRON2_CAMERA_BUNDLE=nominal` 可复现旧视角。
+[LimX 原厂夹爪 URDF](https://github.com/limxdynamics/tron2-robot-description/tree/0b68a827353edadec31fcbc06a6c731310654a45/tron2a/DACH_TRON2A) 用 `wrist_roll_L_Link_cam.STL` 和 `wrist_roll_R_Link_cam.STL` 表示含 D405 的手腕。[加载器](tron2_sim/oem_wrist.py)校验文件后只取出机身和支架。支架保留原厂腕系位置，机身按各自实测光学外参安装，颜色和镜片作示意。两腕图像保留原始朝向。机身和支架沿用[部署端碰撞盒](https://github.com/bcTiann/Fast-RUA-TRON2/blob/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0/harness/src/rua_harness/real/tron2/self_collision.py#L121-L145)，尺寸分别为 42 × 42 × 23 毫米和 104.5 × 45 × 14.1 毫米，原厂腕部质量保持不变。
+
+将 `TRON2_DACH_MESHES` 指向原厂 `tron2a/DACH_TRON2A/meshes`，或使用同一份仓库中的 `DAM_XML`。自动查找时两份相机网格都缺失，外观会退回碰撞盒。只找到一侧、校验失败或显式指定的目录无效时会停止构建。
+
+三路 RGB-D 使用[真机标定包格式](https://github.com/bcTiann/Fast-RUA-TRON2/blob/67b8b5ffa7c4a6dbe4f1d0c485ed43976e578ef0/harness/src/rua_harness/real/tron2/calibration.py)。将 `TRON2_CAMERA_BUNDLE` 指向 `calibration_bundle.json`，并保留同目录的原始内外参 JSON。标定文件不随仓库分发。自动查找顺序为显式配置、下方默认路径、`~/.local/share/tron2/active/sp_vision/data/final_calibration_20261209/calibration_bundle.json`。找不到自动路径时使用名义参数。显式指定无效文件会报错。设置 `TRON2_CAMERA_BUNDLE=nominal` 可使用标称 15° 安装角和近似光学参数。
 
 `head`、`left_wrist`、`right_wrist` 对应头部俯仰连杆和两侧腕部滚转连杆。按曝光时的关节反馈及标定补偿计算光学位姿。图像采用去畸变后的彩色相机内参，深度沿相机 Z 轴，单位为米。OpenCV 光学坐标为右、下、前。DAM 仿真沿用 DACH 上半身安装关系，移动时用当前 `base_Link` 变换。此配置不代表另一台机器已做实测标定。
 

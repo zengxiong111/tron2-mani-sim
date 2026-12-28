@@ -35,6 +35,7 @@ JAWS = {
 # Illustrative finishes in linear RGB, metallic, roughness. The OEM STL files
 # contain geometry only. Physical friction belongs to the separate colliders.
 _FINISHES = {
+    "Aluminum": ((0.75, 0.78, 0.81), 0.48, 0.34),
     "WarmWhite": ((0.84, 0.815, 0.755), 0.06, 0.36),
     "Graphite": ((0.065, 0.079, 0.105), 0.42, 0.32),
     "Blue": ((0.022, 0.19, 0.53), 0.20, 0.30),
@@ -47,7 +48,11 @@ _FINISHES = {
 def _finish(link, geom):
     # Use the original link before merging the head and chassis into their
     # respective parent bodies. The camera housing has its own finish.
-    if geom.startswith("d455_housing") or link.startswith(
+    if geom.startswith("d405_housing_"):
+        return "Aluminum"
+    if geom.startswith("d405_bracket_"):
+        return "BlackMetal"
+    if geom.startswith(("d455_housing", "d405_glass_")) or link.startswith(
         ("lidar_", "chassis_camera_", "d455_")
     ):
         return "Sensor"
@@ -162,6 +167,8 @@ def _shape(stage, m, d, i, g, material, looks):
         shape.AddScaleOp().Set(_vec(2 * m.geom_size[g]))
     if coll:
         p = shape.GetPrim()
+        if m.geom(g).name:
+            p.SetCustomDataByKey("tron2:source", m.geom(g).name)
         UsdPhysics.CollisionAPI.Apply(p)
         p.AddAppliedSchema("PhysxCollisionAPI")
         _attr(p, "physxCollision:contactOffset", 0.001)
