@@ -6,7 +6,7 @@ One Linux host can run both Kit processes and the policy client. The [physics pr
 
 ## 1. Prepare one private scene directory
 
-Start at the repository root. Prepare the [Ubuntu guest](../README.md#ubuntu-quick-start) with `runtime/prepare.py --model both` and the [OEM grasper meshes](../README.md#reproduce-the-oem-four-bar-grippers). Keep `qemu-system-aarch64` on the physics process's PATH. Use a regular Python environment for export. Choose a fresh directory for each episode as the physics server opens `trace.jsonl` for writing.
+Start at the repository root. Prepare the [Ubuntu guest](../docs/setup.md#ubuntu-quick-start) with `runtime/prepare.py --model both` and the [OEM grasper meshes](../docs/grippers.md#reproduce-the-oem-four-bar-grippers). Keep `qemu-system-aarch64` on the physics process's PATH. Use a regular Python environment for export. Choose a fresh directory for each episode as the physics server opens `trace.jsonl` for writing.
 
 ```bash
 export SIM="$PWD"
@@ -110,3 +110,23 @@ Keep the measured trace.jsonl in its original scene directory. Run from the chec
 ```bash
 python -m examples.isaac_optical_clearance "$RUN/trace.jsonl" --profile "$RUN/camera_profile.json" --cabinet "$RUN/cabinet.usdc" --dam-xml "$DAM_XML" > "$RUN/optical.json"
 ```
+
+## Cabinet transfer results
+
+### One instruction with Fast-RUA
+
+With the two LimX D405 housings and brackets installed, the [500 g rerun](artifacts/dam-isaac/single-task-d405.json) ended with **0 mm lift**. Both cameras cleared their housings at all 15 exposures. Of the [14 model decisions](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task-d405.json), 12 changed or repeated a gripper setting. Two pixel commands pointed to a cabinet rail and the back panel. Motion checks rejected both. The model issued no base command.
+
+[Three earlier trials](artifacts/dam-isaac/single-task.json) used the same open cabinet, 500 g workpiece, table and calibrated cameras as the earlier transfer. **None reached a grasp.** The model issued no base motion. The part rose 0 mm in every trial. See the [single-instruction client and input controls](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task.md) and [model replies](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task-run.json).
+
+The [physics evaluator](isaac-full.md#interpret-the-score) times each hand's two pad contacts independently. Either hand can extract the part. The bridge withholds contact identity, part poses and scores from the policy.
+
+### Earlier transfer with geometric guidance
+
+The mobile TRON2 used its left gripper to take a **500 g metal part** from an open cabinet and place it on a side table sampled at scene generation. Mani-Sim runs the official V2.8.7 dual-arm controller and closes the feedback loops for the wheels, lift and fingers. Isaac Sim 5.1 advances the floating robot and free workpiece in PhysX at 1 ms intervals.
+
+1. Follow the [live RGB-D guide](#1-prepare-one-private-scene-directory) to export the scene and start the physics and RTX camera processes. Select the deployment calibration bundle to match the trial. Omit `--seed` to sample a new table position.
+2. Start [Fast-RUA's native cabinet client](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/native-cabinet.md). The head and both wrists share one exposure step. The bridge keeps simulator object poses, table coordinates and scores private.
+3. Check `score.success` in `trace.jsonl` against the [placement criteria](isaac-full.md). The part must clear the cabinet while held, leave both fingers and settle within the table boundary for at least 0.5 s.
+
+The [fourth trial](artifacts/dam-isaac/native-cabinet.json) reached **36.2 mm** of lift and finished with **66.3 mm** of clearance to the nearest table edge after **1.108 s** of stable placement. The first three development attempts did not complete the task. All four used one sampled layout, a fixed head and a sliding-finger approximation. The minimum left wrist optical center clearance to the guard was 101.8 mm at 40 ms sampling intervals. This check excludes the housing and motion between samples.

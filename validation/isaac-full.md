@@ -6,7 +6,7 @@ The [server](../examples/isaac_full.py) loads a floating DAM robot and a free 50
 
 ## Export and check the scene offline
 
-Prepare the [OEM meshes](../README.md#reproduce-the-oem-four-bar-grippers) and [DAM model](../README.md#mobile-manipulator) first. For a new controller image and both robot models, follow the [Ubuntu setup](../README.md#ubuntu-quick-start) with `runtime/prepare.py --model both` and the firmware archive. Use a regular Python environment for export. These commands run from the repository root without starting Isaac Sim or QEMU.
+Prepare the [OEM meshes](../docs/grippers.md#reproduce-the-oem-four-bar-grippers) and [DAM model](../docs/setup.md#mobile-manipulator) first. For a new controller image and both robot models, follow the [Ubuntu setup](../docs/setup.md#ubuntu-quick-start) with `runtime/prepare.py --model both` and the firmware archive. Use a regular Python environment for export. These commands run from the repository root without starting Isaac Sim or QEMU.
 
 ```bash
 python -m pip install -e '.[mujoco]' usd-core

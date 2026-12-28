@@ -1,5 +1,7 @@
 # Validation results
 
+[Controller and setup](../docs/setup.md) · [Mobile base](#dam_tron2a-mobile-manipulation) · [Isaac cabinet results](isaac-native.md#cabinet-transfer-results) · [柜内取件实测](isaac-native.zh-CN.md#柜内取件放桌实测)
+
 See the [Isaac Lab and RoboDojo General Pickup experiments](isaac-robodojo.zh-CN.md) for the RTX 5080 run, scripted grasp and the exact source and asset revisions.
 
 The official, checksum-verified V2.8.7 ARM64 plugin was exercised on December 20, 2026 in QEMU 8.2.2 TCG. The Ubuntu host was 24.04.5 LTS (x86-64); the Isaac host had an RTX 5080 and driver 580.196.07. Isaac Sim 5.1.0 used CPU PhysX. The split run used a separate arm64 macOS computer running MuJoCo 3.3.7, connecting to the Ubuntu guest through an SSH tunnel over ZeroTier.
@@ -40,7 +42,7 @@ Each batch ran six episodes without the injected delay. Timing includes QEMU sta
 
 Pooled controller setup took a median 2.61 s in both batches, excluding pool boot. Across all 36 episodes the largest initial reference error was below 3 × 10⁻⁹ rad, the largest 14-joint deviation at the end of the initial hold was below 3 × 10⁻⁶ rad and the largest final error was 0.00118 rad. Each throughput result covers one short batch on this host. The relative saving depends on episode duration and host load.
 
-After [preparing the new guest](../README.md#simulation-time-servo-and-vm-pool), run these commands on Apple Silicon. The benchmark saves all timing CSV traces and the combined JSON report. The live test interrupts a MoveJ, rejects a stale client and reacquires the same guest.
+After [preparing the new guest](../docs/benchmark.md#simulation-time-servo-and-vm-pool), run these commands on Apple Silicon. The benchmark saves all timing CSV traces and the combined JSON report. The live test interrupts a MoveJ, rejects a stale client and reacquires the same guest.
 
 ```bash
 USE_HVF=1 python -m examples.pool_benchmark --out results/pool-benchmark

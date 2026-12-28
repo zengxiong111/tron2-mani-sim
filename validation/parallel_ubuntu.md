@@ -4,7 +4,7 @@ This benchmark measures a DACH_TRON2A simulation with the V2.8.7 Arm guest. Mode
 
 ## Reproduce
 
-Prepare the guest and model following the [Ubuntu quick start](../README.md#ubuntu-quick-start). Run from the checkout root in the Python environment of the simulator. Check the standalone motion suite first. Each benchmark invocation creates its own guests. No external VM should be listening on its behalf.
+Prepare the guest and model following the [Ubuntu quick start](../docs/setup.md#ubuntu-quick-start). Run from the checkout root in the Python environment of the simulator. Check the standalone motion suite first. Each benchmark invocation creates its own guests. No external VM should be listening on its behalf.
 
 ```bash
 unset USE_HVF USE_KVM

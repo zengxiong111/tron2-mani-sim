@@ -6,7 +6,7 @@
 
 ## 1. 准备独立场景目录
 
-从仓库根目录开始，按照 [Ubuntu 环境准备](../README.zh-CN.md#快速复现)用 `runtime/prepare.py --model both` 准备固件和两套模型，另备好[原厂夹爪网格](../README.zh-CN.md#复现原厂四连杆夹爪)。物理进程应能从 PATH 找到 `qemu-system-aarch64`。导出使用普通 Python 环境。物理进程以写入方式打开 `trace.jsonl`，每轮请选择新目录。
+从仓库根目录开始，按照 [Ubuntu 环境准备](../docs/setup.zh-CN.md#快速复现)用 `runtime/prepare.py --model both` 准备固件和两套模型，另备好[原厂夹爪网格](../docs/grippers.zh-CN.md#复现原厂四连杆夹爪)。物理进程应能从 PATH 找到 `qemu-system-aarch64`。导出使用普通 Python 环境。物理进程以写入方式打开 `trace.jsonl`，每轮请选择新目录。
 
 ```bash
 export SIM="$PWD"
@@ -110,3 +110,23 @@ python -c 'from native_bridge import exchange; print(exchange("isaac.sock", {"op
 ```bash
 python -m examples.isaac_optical_clearance "$RUN/trace.jsonl" --profile "$RUN/camera_profile.json" --cabinet "$RUN/cabinet.usdc" --dam-xml "$DAM_XML" > "$RUN/optical.json"
 ```
+
+## 柜内取件放桌实测
+
+### Fast-RUA 单句指令实验
+
+装上两套 LimX D405 机身和支架后，[500 克工件复测](artifacts/dam-isaac/single-task-d405.json)的**最大抬升为 0 毫米**。15 组曝光中，双腕均未被相机外壳遮挡。[模型的 14 次决策](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task-d405.json)中有 12 次设置夹爪开度，两次像素选点分别落在柜内导轨和背板上，均被运动检查拦截。模型没有发出底盘指令。
+
+[此前三轮实验](artifacts/dam-isaac/single-task.json)沿用此前的开门柜、500 克工件、桌位与相机标定。**三轮均未夹住工件**，模型没有发出底盘指令，三次最高抬升均为 0 毫米。可对照[单句任务与输入设置](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task.md#中文)和[模型原始回复](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/single-task-run.json)。
+
+[物理评测](isaac-full.zh-CN.md#如何判分)分别记录左右手两指与工件的连续接触时间，任一只手都可以完成取件。桥接程序不把特定工件的接触信息、位姿或评分交给策略。
+
+### 之前有几何引导的搬放实验
+
+在 Isaac Sim 5.1 中，移动双臂 TRON2 用左夹爪从已开门的柜子中取出 **500 克金属工件**，放到生成场景时随机摆放的侧桌。Mani-Sim 运行原厂 V2.8.7 双臂控制器，闭环控制轮组、升降柱和夹指。PhysX 每 1 毫秒推进一次整机和自由工件的运动。
+
+1. 按[实时 RGB-D 指南](#1-准备独立场景目录)导出场景并启动物理和 RTX 相机进程。复现实测需指定真机标定包，省略 `--seed` 可重新采样桌位。
+2. 在 [Fast-RUA 仓库](https://github.com/zengxiong111/tron2-fast-rua/blob/main/docs/tron2/native-cabinet.md#中文)启动 `native_cabinet`。头部和双腕相机在同一物理步曝光，策略读不到仿真中的工件位姿、桌子坐标和评分。
+3. 按[放置判据](isaac-full.zh-CN.md)核对 `trace.jsonl` 的 `score.success`。工件须夹持出柜、脱离双指，并在桌内稳定至少 0.5 秒。
+
+[第四轮实测记录](artifacts/dam-isaac/native-cabinet.json)显示工件最高升起 **36.2 毫米**，落稳后距最近桌边 **66.3 毫米**，结束时已连续稳定 **1.108 秒**。前三轮调试未完成任务。四轮沿用同一随机布局，头部固定，夹指用滑动关节近似。每 40 毫秒采样的左腕光心到柜门构件最小距离为 101.8 毫米，这项检查未覆盖相机外壳或采样间隙。

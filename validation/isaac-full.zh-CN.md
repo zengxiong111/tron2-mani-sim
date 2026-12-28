@@ -6,7 +6,7 @@
 
 ## 离线导出与检查
 
-先准备[原厂夹爪网格](../README.zh-CN.md#复现原厂四连杆夹爪)和 [DAM 模型](../README.zh-CN.md#移动底盘版)。首次构建客体及两套机器人模型时，按[快速复现](../README.zh-CN.md#快速复现)准备固件，并在运行 `runtime/prepare.py` 时加上 `--model both`。使用常规 Python 环境，在仓库根目录执行以下命令。此步骤无需启动 Isaac Sim 或 QEMU。
+先准备[原厂夹爪网格](../docs/grippers.zh-CN.md#复现原厂四连杆夹爪)和 [DAM 模型](../docs/setup.zh-CN.md#移动底盘版)。首次构建客体及两套机器人模型时，按[快速复现](../docs/setup.zh-CN.md#快速复现)准备固件，并在运行 `runtime/prepare.py` 时加上 `--model both`。使用常规 Python 环境，在仓库根目录执行以下命令。此步骤无需启动 Isaac Sim 或 QEMU。
 
 ```bash
 python -m pip install -e '.[mujoco]' usd-core
