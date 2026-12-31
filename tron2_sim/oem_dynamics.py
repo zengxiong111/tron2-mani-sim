@@ -22,6 +22,7 @@ def build_oem_scene(
     root=DEFAULT_ROOT,
     *,
     dam_xml=None,
+    chassis_mass_kg=None,
     cabinet=None,
     mirror=False,
     head=(0.78, 0.0),
@@ -32,6 +33,8 @@ def build_oem_scene(
     Set initial arm joints through the adapter. Run mj_forward after setup.
     Call grippers.apply() once immediately before each 1 ms host physics step.
     """
+    if chassis_mass_kg is not None and dam_xml is None:
+        raise ValueError("chassis_mass_kg requires DAM")
     import mujoco as mj
 
     pitch, yaw = finite_values(head, 2, "head")
@@ -46,7 +49,7 @@ def build_oem_scene(
     else:
         from .oem_mobile import attach_dam
 
-        attach_dam(tree, dam_xml)
+        attach_dam(tree, dam_xml, chassis_mass_kg=chassis_mass_kg)
     # Preserve the two overlapping shoulder socket exclusions after fixing the base.
     pads = []
     for side in _ARMS.values():

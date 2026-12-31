@@ -42,6 +42,12 @@ python -m tron2_sim --backend mujoco --probe --out results/mujoco-probe
 
 检查 `metrics.json` 中的 `pass_functional` 和 `perturbation_test.passed` 均为 `true`，同时确认虚拟机日志含 `LAB-END status=0`。每次独立测试需要新虚拟机。运行 Fast-RUA 任务时，由对应的仿真进程管理虚拟机。
 
+## 长春产线移动底盘控制
+
+[Fast-RUA 产线分支](https://github.com/zengxiong111/tron2-fast-rua/tree/feature/changchun-line/docs/tron2/changchun)通过 `steering_profile` 在首次运动前启用平滑转向。Mani-Sim 每毫秒统计四轮转向力矩指令，达到 9.99 Nm 计为触限，原 10 Nm 硬限不变。默认控制模式保持不变。
+
+第六轮冷启动完成取件、扫码、退场和 `finish()`。44,729 个受监测物理步中峰值为 **9.001 Nm**，零触限。底盘后退 174.31 mm，调轮时最大前移 7.71 mm。空旷仿真工位允许前移 15 mm，原限制为 5 mm。该结果仅覆盖一个布局。[底盘质量敏感性测试](docs/setup.zh-CN.md)可单独运行，默认使用原厂模型质量。
+
 ## Isaac Sim 柜内取件放桌
 
 1. 准备[原厂夹爪与相机标定](docs/grippers.zh-CN.md)。头部使用 D455，双腕使用 D405。原厂相机网格与私有标定文件单独配置。

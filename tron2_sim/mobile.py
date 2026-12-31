@@ -62,8 +62,15 @@ class MobileBase:
         """Clear all retained wheel, lift and steering commands between episodes."""
         self._lift_target = self._lift_ref = 0.0
         self._steering_ref = np.zeros(4)
+        self._profiled_steering = False
         self._drive_integral = np.zeros(4)
         self._velocity = np.zeros(3)
+
+    def profile_steering(self):
+        """Enable rate-shaped steering at rest until the next reset."""
+        if np.any(self._velocity):
+            raise ValueError("stop driving before switching steering profiles")
+        self._profiled_steering = True
 
     def set_velocity(self, vx, vy, wz):
         """Hold chassis-frame velocity (forward m/s, left m/s, CCW rad/s) until changed."""
@@ -108,6 +115,15 @@ class MobileBase:
         self._lift_ref += np.clip(self._lift_target - self._lift_ref, -0.12 * dt, 0.12 * dt)
         effort = np.empty(9)
         effort[0] = -self._weight + 25000 * (self._lift_ref - q[0]) - 1500 * v[0]
-        effort[1:5] = 155 * (self._steering_ref - steering) - 1.15 * v[1:5]
+        angle_error = self._steering_ref - steering
+        if self._profiled_steering:
+            # Keep the same small-angle stiffness. For large direction
+            # changes, request a finite steering speed instead of stepping
+            # the position servo across up to pi/2 rad. Velocity feedback
+            # still brakes overspeed. Keep tracking through the braking dwell.
+            rate = 7.5 * np.tanh((155 / (1.15 * 7.5)) * angle_error)
+            effort[1:5] = 1.15 * (rate - v[1:5])
+        else:
+            effort[1:5] = 155 * angle_error - 1.15 * v[1:5]
         effort[5:] = 1.35 * speed_error + self._drive_integral
         return np.clip(effort, self.limits[:, 0], self.limits[:, 1])

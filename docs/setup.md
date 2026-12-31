@@ -148,3 +148,17 @@ python -m tron2_sim --backend mujoco --port 28478 --control-port 28480 \
 ```
 
 The QEMU port forwards and SSH forwards are bound to loopback on their respective computers. A private overlay network such as ZeroTier can carry the SSH connection.
+
+## DAM chassis mass sensitivity
+
+Use the prepared OEM grasper assets and the pinned DAM XML. The audit measures wheel spacing, mass, center of mass and the tensor about that center in chassis axes at zero steering. USD export additionally needs usd-core.
+
+The [LimX guide, §1.4](https://www.limxdynamics.com/zh/documents/913377538636648448?product=all) lists 50–55 kg curb weight. Its assembly boundary remains unconfirmed. The original chassis subtree weighs 16.404 kg, excluding the 31.316 kg lift stand. In USD the fixed links merge into the stand. Count wheel modules once and subtract the stand mass when comparing totals.
+
+The 52.5 kg example assumes the published range applies to the chassis subtree. This is a simulation sensitivity test only. The option sets the target total by scaling the fixed chassis mass and principal moments at constant shape, preserving wheel, sensor and stand parameters. Omit it to retain factory values. The same keyword `chassis_mass_kg` is available in `build_oem_scene` and `OEMRuntime`. Keep the test USD separate from the default scene.
+
+```bash
+python -m examples.audit_dam --dam-xml "$DAM_XML"
+python -m examples.audit_dam --dam-xml "$DAM_XML" --chassis-mass-kg 52.5
+python -m examples.export_isaac_oem --dam-xml "$DAM_XML" --chassis-mass-kg 52.5 --out results/sensitivity/robot.usdc
+```

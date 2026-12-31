@@ -94,6 +94,33 @@ class MobileTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.mobile.set_velocity(0, np.inf, 0)
 
+    def test_profiled_departure_keeps_speed_feedback_and_joint_limits(self):
+        # Near-transverse wheels, followed by a diagonal departure command.
+        self.q[1:5] = [1.83, 1.82, 1.83, 1.84]
+        self.mobile.profile_steering()
+        self.mobile.set_velocity(-0.1023, 0.0627, 0)
+        at_rest = self.step()[1:5]
+        self.assertTrue(np.all((at_rest > 0) & (at_rest < 9.99)))
+        self.v[1:5] = 4
+        np.testing.assert_allclose(self.step()[1:5], at_rest - 4 * 1.15)
+        self.v[1:5] = 30
+        np.testing.assert_allclose(self.step()[1:5], -10)
+        with self.assertRaises(ValueError):
+            self.mobile.profile_steering()
+        self.mobile.reset()
+        self.v.fill(0)
+        self.mobile.set_velocity(-0.1023, 0.0627, 0)
+        np.testing.assert_allclose(self.step()[1:5], 10)
+
+    def test_profiled_rate_decays_near_target_and_brakes(self):
+        self.mobile.profile_steering()
+        self.mobile.set_velocity(-0.12, 0, 0)
+        self.q[1:5] = np.pi - 0.001
+        np.testing.assert_allclose(self.step()[1:5], 0.155, atol=0.0001)
+        self.mobile.set_velocity(0, 0, 0)
+        self.v[1:5] = 1
+        self.assertTrue(np.all(self.step()[1:5] < 0))
+
     def test_lift_and_world_frames(self):
         self.assertAlmostEqual(self.step()[0], -25 * 9.81)
         self.mobile.set_lift(0.2)

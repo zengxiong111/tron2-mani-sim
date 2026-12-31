@@ -238,9 +238,9 @@ def _joint(stage, m, d, zero, parent, i):
         _attr(joint.GetPrim(), "physxJoint:armature", float(armature))
 
 
-def export_isaac_oem(out, dam_xml=MODEL_XML["dam"]):
+def export_isaac_oem(out, dam_xml=MODEL_XML["dam"], *, chassis_mass_kg=None):
     """Write the robot only, in metres and kilograms, without joint drives."""
-    adapter, _ = build_oem_scene(dam_xml=dam_xml)
+    adapter, _ = build_oem_scene(dam_xml=dam_xml, chassis_mass_kg=chassis_mass_kg)
     m, d = adapter.model, adapter.data
     adapter.set_initial_state(ResetSpec(arm_q=PREPARE, head_q=adapter.fixed_head))
     mj.mj_forward(m, d)

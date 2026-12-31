@@ -1,5 +1,6 @@
 """DAM_TRON2A lower body for the OEM grasper scene."""
 
+import math
 from hashlib import sha256
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -10,7 +11,26 @@ from .mobile import MOBILE_NAMES, MobileBase
 DAM_SHA256 = "9c21f6847ab27e680707453fd649770c3ba6444be49a0d4b02215e0a3f3eceb4"
 
 
-def attach_dam(tree, xml):
+def _set_chassis_mass(chassis, target):
+    """Sensitivity model: vary only the density of the fixed chassis casting."""
+    if isinstance(target, bool) or not isinstance(target, (int, float)):
+        raise TypeError("chassis_mass_kg must be a finite mass in kg")
+    casting = chassis.find("inertial")
+    other = math.fsum(
+        float(i.get("mass")) for i in chassis.iter("inertial") if i is not casting
+    )
+    mass = target - other
+    if not math.isfinite(mass) or mass <= 0:
+        raise ValueError(
+            "chassis_mass_kg must exceed the mass of the fixed-profile components"
+        )
+    ratio = mass / float(casting.get("mass"))
+    diagonal = [float(i) * ratio for i in casting.get("diaginertia").split()]
+    casting.set("mass", str(mass))
+    casting.set("diaginertia", " ".join(map(str, diagonal)))
+
+
+def attach_dam(tree, xml, *, chassis_mass_kg=None):
     """Replace only the fixed pedestal. Keep the OEM upper body, cameras and jaws."""
     path = Path(xml).resolve()
     raw = path.read_bytes()
@@ -24,6 +44,10 @@ def attach_dam(tree, xml):
     base.append(source.find("joint[@type='free']"))
     base.set("pos", "-0.16 0 " + source.get("pos").split()[2])
     platform = source.find("body[@name='lift_platform_Link']")
+    if chassis_mass_kg is not None:
+        _set_chassis_mass(
+            platform.find(".//body[@name='chassis_Link']"), chassis_mass_kg
+        )
     base.append(platform)
     # The grasper variant already accounts for the D455 in its 0.61 kg
     # pitch link. Add only the missing DAM housing, leaving calibrated

@@ -149,3 +149,17 @@ python -m tron2_sim --backend mujoco --port 28478 --control-port 28480 \
 ```
 
 QEMU 与 SSH 转发端口各自绑定在本机回环地址上。SSH 连接也可以通过 ZeroTier 等私有网络建立。
+
+## DAM 底盘质量敏感性试验
+
+准备原厂夹爪资源与固定版本的 DAM XML。核查工具在零转角下输出轴距、轮距、质量、质心以及按底盘坐标轴表示的质心惯量张量。导出 USD 还需要 usd-core。
+
+[逐际动力指南第 1.4 节](https://www.limxdynamics.com/zh/documents/913377538636648448?product=all)列出的整备重量为 50–55 kg，具体计重边界待确认。原厂底盘子树合计 16.404 kg，另有 31.316 kg 升降支架。USD 中固定连接的部件并入支架，核对底盘质量时应将合并体与轮组相加，再扣除支架自身质量。
+
+示例假设该重量范围对应底盘子树，以 52.5 kg 作敏感性试验。参数指定目标总质量，按固定壳体形状等比例调整其质量与主惯量，保持轮组、传感器和支架参数不变。省略参数保留原厂设置。`build_oem_scene` 和 `OEMRuntime` 也接受 `chassis_mass_kg`。请独立存放试验 USD，避免覆盖默认场景。
+
+```bash
+python -m examples.audit_dam --dam-xml "$DAM_XML"
+python -m examples.audit_dam --dam-xml "$DAM_XML" --chassis-mass-kg 52.5
+python -m examples.export_isaac_oem --dam-xml "$DAM_XML" --chassis-mass-kg 52.5 --out results/sensitivity/robot.usdc
+```

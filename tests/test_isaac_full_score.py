@@ -52,6 +52,25 @@ def advance(p, n):
 
 
 class CabinetScoreTests(unittest.TestCase):
+    def test_profile_counts_transient_torque_limit_between_trace_samples(self):
+        p = fixture()
+        p.mi = list(range(9))
+        p.q = np.full(9, STROKE)
+        p.tau = np.zeros((1, 9), dtype=np.float32)
+        p.mobile.profile_steering = lambda: None
+        self.assertIsNone(p.snapshot()["steering_profile"])
+        p.execute("steering_profile")
+        for tick in range(40):
+            p.tau[0, 1:5] = [1, 2, 3, 4] if tick != 7 else [-10, 5, 0, 9.99]
+            p._track_steering()
+            p.tick += 1
+        # A repeated enable request must not discard earlier peaks.
+        profile = p.execute("steering_profile")["steering_profile"]
+        self.assertEqual(profile["start_step"], 0)
+        self.assertEqual(profile["samples"], 40)
+        np.testing.assert_allclose(profile["peak_nm"], [10, 5, 3, 9.99])
+        self.assertEqual(profile["near_limit_steps"], [1, 0, 0, 1])
+
     def test_either_arm_can_extract_and_must_release_for_half_a_second(self):
         for i, arm in enumerate(ARMS):
             with self.subTest(arm=arm):

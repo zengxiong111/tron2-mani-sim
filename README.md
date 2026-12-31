@@ -42,6 +42,12 @@ python -m tron2_sim --backend mujoco --probe --out results/mujoco-probe
 
 Check that `pass_functional` and `perturbation_test.passed` are both `true` in `metrics.json` and that the guest log contains `LAB-END status=0`. Start a fresh guest for each standalone test. For Fast-RUA tasks, the simulation process manages the guest.
 
+## Changchun mobile base control
+
+The [Fast-RUA line branch](https://github.com/zengxiong111/tron2-fast-rua/tree/feature/changchun-line/docs/tron2/changchun) requests `steering_profile` before the first motion to smooth steering. Mani-Sim samples four steering torque commands every millisecond and counts values at or above 9.99 Nm. The 10 Nm hard limit and default control mode are unchanged.
+
+Cold-start trial six completed pick, scan, retreat and `finish()`. Peak commanded torque was **9.001 Nm** across 44,729 monitored steps with no limit hits. The base reversed 174.31 mm. Steering briefly advanced it 7.71 mm in a clear simulated bay allowing 15 mm, up from 5 mm. This result covers one layout. The optional [chassis mass sensitivity test](docs/setup.md#dam-chassis-mass-sensitivity) leaves factory mass values unchanged by default.
+
 ## Cabinet to table in Isaac Sim
 
 1. Prepare the [OEM grippers and camera calibration](docs/grippers.md). The head uses a D455 and each wrist has a D405. Supply the camera meshes and private calibration separately.

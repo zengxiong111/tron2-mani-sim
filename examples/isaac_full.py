@@ -132,6 +132,14 @@ class Plant(MappedAdapter):
     def write_effort(self, tau):
         self.tau[0, self.indices] = self._effort(tau)
 
+    _profile_start = None
+
+    def _track_steering(self):
+        if self._profile_start is not None:
+            applied = np.abs(self.tau[0, self.mi[1:5]])
+            np.maximum(self._steering_peak, applied, out=self._steering_peak)
+            self._near_limit += applied >= 9.99
+
     def snapshot(self):
         s = self.mobile.state()
         rise = self.part[2] - self.origin[2]
@@ -167,6 +175,12 @@ class Plant(MappedAdapter):
         }
         return {
             "step_id": self.tick,
+            "steering_profile": None if self._profile_start is None else {
+                "start_step": self._profile_start,
+                "samples": self.tick - self._profile_start,
+                "peak_nm": self._steering_peak.tolist(),
+                "near_limit_steps": self._near_limit.tolist(),
+            },
             "sim_time_s": self.tick * 0.001,
             "q": self.read_state().positions.tolist(),
             "base_pose": self.base,
@@ -193,6 +207,7 @@ class Plant(MappedAdapter):
         self.tau[0, self.mi] = self.mobile.effort(
             self.q[self.mi], self.v[self.mi], self.dt
         )
+        self._track_steering()
         self.ref += np.clip(
             STROKE * self.command - self.ref,
             -self.speed * self.dt,
@@ -258,7 +273,13 @@ class Plant(MappedAdapter):
 
     def execute(self, op, **a):
         motion = None
-        if op == "drive":
+        if op == "steering_profile":
+            if self._profile_start is None:
+                self.mobile.profile_steering()
+                self._profile_start = self.tick
+                self._steering_peak = np.zeros(4)
+                self._near_limit = np.zeros(4, dtype=int)
+        elif op == "drive":
             vx, vy, wz, lift = (float(a[k]) for k in ("vx", "vy", "wz", "lift"))
             n = a["n"]
             if (

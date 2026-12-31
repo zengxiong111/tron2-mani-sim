@@ -68,6 +68,7 @@ class OEMRuntime:
         initial_q=PREPARE,
         trace_path=None,
         dam_xml=None,
+        chassis_mass_kg=None,
         cabinet=None,
         mirror=False,
         prepare_model=None,
@@ -84,6 +85,7 @@ class OEMRuntime:
         self._adapter, self._hands = build_oem_scene(
             root or os.environ.get("TRON2_OEM_ROOT", DEFAULT_ROOT),
             dam_xml=dam_xml,
+            chassis_mass_kg=chassis_mass_kg,
             cabinet=cabinet,
             mirror=mirror,
         )
